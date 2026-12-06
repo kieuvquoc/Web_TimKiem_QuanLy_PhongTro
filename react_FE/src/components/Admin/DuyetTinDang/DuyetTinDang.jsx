@@ -4,285 +4,6 @@ import "./DuyetTinDang.css";
 
 const API_BASE = "http://127.0.0.1:8000";
 
-const SAMPLE_LISTINGS = [
-  {
-    id: 1042,
-    tieu_de: "Phòng trọ ban công thoáng mát, full nội thất gần ĐH Bách Khoa",
-    mo_ta:
-      "Phòng mới xây sạch sẽ, có ban công đón nắng tự nhiên, trang bị đầy đủ máy lạnh Inverter, tủ lạnh, giường nệm, tủ quần áo gỗ. Khu vực an ninh có camera 24/7, khóa vân tay, giờ giấc tự do không chung chủ. Gần chợ, bến xe buýt và các trường đại học lớn.",
-    dia_chi_chi_tiet: "142/18 Ngô Quyền, Phường 5, Quận 10, TP. Hồ Chí Minh",
-    quan_huyen: { id: "771", ten_quan: "Quận 10" },
-    phuong_xa: { id: "27190", ten_xa: "Phường 5" },
-    tinh_thanh: { id: "79", ten_tinh: "TP. Hồ Chí Minh" },
-    gia_thue_min: 4200000,
-    dien_tich_min: 28,
-    loai_phong: "PHONG_TRO",
-    tinh_trang_noi_that: "DAY_DU",
-    anh_dai_dien:
-      "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80",
-    hinh_anhs: [
-      {
-        id: 1,
-        duong_dan_anh:
-          "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80",
-      },
-      {
-        id: 2,
-        duong_dan_anh:
-          "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=900&q=80",
-      },
-      {
-        id: 3,
-        duong_dan_anh:
-          "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=900&q=80",
-      },
-      {
-        id: 4,
-        duong_dan_anh:
-          "https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=900&q=80",
-      },
-    ],
-    vi_do: 10.762622,
-    kinh_do: 106.660172,
-    ten_lien_he: "Nguyễn Minh Tuấn",
-    so_dien_thoai_lien_he: "0908 451 239",
-    chu_tro: { id: 12, ho_ten: "Nguyễn Minh Tuấn", so_dien_thoai: "0908 451 239", email: "tuan.chutro@gmail.com" },
-    tien_ichs: [
-      { id: 1, ten_tien_ich: "Máy lạnh" },
-      { id: 2, ten_tien_ich: "Wifi tốc độ cao" },
-      { id: 3, ten_tien_ich: "Khóa vân tay" },
-      { id: 4, ten_tien_ich: "Giờ giấc tự do" },
-    ],
-    trang_thai: "CHO_XU_LY",
-    tao_luc: "2026-11-28T20:15:00",
-    isUrgent: true,
-    goi_tin: "Tin VIP Nổi Bật",
-    chu_tro_verified: true,
-    has_location_warning: false,
-  },
-  {
-    id: 1043,
-    tieu_de: "Căn hộ mini Studio mới 100% có thang máy, hầm giữ xe rộng rãi",
-    mo_ta:
-      "Studio cao cấp ngay trục đường Phan Văn Trị, thuận tiện di chuyển sân bay và các quận trung tâm. Tòa nhà có thang máy, bảo vệ trực, máy giặt chung sân thượng, điện nước giá nhà nước theo đồng hồ riêng.",
-    dia_chi_chi_tiet: "368 Phan Văn Trị, Phường 5, Quận Gò Vấp, TP. Hồ Chí Minh",
-    quan_huyen: { id: "764", ten_quan: "Quận Gò Vấp" },
-    phuong_xa: { id: "26890", ten_xa: "Phường 5" },
-    tinh_thanh: { id: "79", ten_tinh: "TP. Hồ Chí Minh" },
-    gia_thue_min: 5500000,
-    dien_tich_min: 32,
-    loai_phong: "CHUNG_CU_MINI",
-    tinh_trang_noi_that: "CAO_CAP",
-    anh_dai_dien:
-      "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=900&q=80",
-    hinh_anhs: [
-      {
-        id: 5,
-        duong_dan_anh:
-          "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=900&q=80",
-      },
-      {
-        id: 6,
-        duong_dan_anh:
-          "https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=900&q=80",
-      },
-      {
-        id: 7,
-        duong_dan_anh:
-          "https://images.unsplash.com/photo-1507089947368-19c1da9775ae?auto=format&fit=crop&w=900&q=80",
-      },
-    ],
-    vi_do: 10.82251,
-    kinh_do: 106.69014,
-    ten_lien_he: "Trần Thị Lan Anh",
-    so_dien_thoai_lien_he: "0912 778 904",
-    chu_tro: { id: 18, ho_ten: "Trần Thị Lan Anh", so_dien_thoai: "0912 778 904", email: "lananh.landlord@gmail.com" },
-    tien_ichs: [
-      { id: 1, ten_tien_ich: "Thang máy" },
-      { id: 2, ten_tien_ich: "Hầm để xe" },
-      { id: 3, ten_tien_ich: "Ban công riêng" },
-    ],
-    trang_thai: "CHO_XU_LY",
-    tao_luc: "2026-11-28T19:40:00",
-    isUrgent: false,
-    goi_tin: "Tin Thường",
-    chu_tro_verified: true,
-    has_location_warning: true,
-    warning_text: "Số nhà trên bản đồ GIS lệch ~120m so với tâm phường, cần đối chiếu thêm.",
-  },
-  {
-    id: 1044,
-    tieu_de: "Ký túc xá cao cấp máy lạnh 24/24 cho sinh viên & nhân viên văn phòng",
-    mo_ta:
-      "Giường tầng gỗ cao cấp có rèm che riêng tư, tủ đồ cá nhân khóa riêng, bao điện nước wifi và dọn vệ sinh 3 lần/tuần.",
-    dia_chi_chi_tiet: "89 D2 (Nguyễn Gia Trí), Phường 25, Quận Bình Thạnh, TP. Hồ Chí Minh",
-    quan_huyen: { id: "765", ten_quan: "Quận Bình Thạnh" },
-    phuong_xa: { id: "26920", ten_xa: "Phường 25" },
-    tinh_thanh: { id: "79", ten_tinh: "TP. Hồ Chí Minh" },
-    gia_thue_min: 1850000,
-    dien_tich_min: 24,
-    loai_phong: "KY_TUC_XA",
-    tinh_trang_noi_that: "DAY_DU",
-    anh_dai_dien:
-      "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80",
-    hinh_anhs: [
-      {
-        id: 8,
-        duong_dan_anh:
-          "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=900&q=80",
-      },
-      {
-        id: 9,
-        duong_dan_anh:
-          "https://images.unsplash.com/photo-1540518614846-7ede433c4574?auto=format&fit=crop&w=900&q=80",
-      },
-    ],
-    vi_do: 10.80345,
-    kinh_do: 106.71532,
-    ten_lien_he: "Lê Hoàng Phúc",
-    so_dien_thoai_lien_he: "0983 221 556",
-    chu_tro: { id: 25, ho_ten: "Lê Hoàng Phúc", so_dien_thoai: "0983 221 556", email: "phucle@gmail.com" },
-    tien_ichs: [
-      { id: 1, ten_tien_ich: "Máy lạnh" },
-      { id: 2, ten_tien_ich: "Dọn vệ sinh" },
-      { id: 3, ten_tien_ich: "Bảo vệ 24/7" },
-    ],
-    trang_thai: "CHO_XU_LY",
-    tao_luc: "2026-11-28T18:10:00",
-    isUrgent: true,
-    goi_tin: "Tin VIP",
-    chu_tro_verified: true,
-    has_location_warning: false,
-  },
-  {
-    id: 1039,
-    tieu_de: "Phòng trọ mới sơn sửa sạch đẹp đường Lê Văn Sỹ, gần cầu Công Lý",
-    mo_ta:
-      "Phòng rộng thoáng, lối đi riêng, có gác lửng cao ráo và khu bếp nấu ăn tiện nghi.",
-    dia_chi_chi_tiet: "215/4 Lê Văn Sỹ, Phường 13, Quận 3, TP. Hồ Chí Minh",
-    quan_huyen: { id: "770", ten_quan: "Quận 3" },
-    phuong_xa: { id: "27145", ten_xa: "Phường 13" },
-    tinh_thanh: { id: "79", ten_tinh: "TP. Hồ Chí Minh" },
-    gia_thue_min: 3900000,
-    dien_tich_min: 25,
-    loai_phong: "PHONG_TRO",
-    tinh_trang_noi_that: "CO_BAN",
-    anh_dai_dien:
-      "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=900&q=80",
-    hinh_anhs: [],
-    vi_do: 10.78812,
-    kinh_do: 106.67891,
-    ten_lien_he: "Phạm Quốc Huy",
-    so_dien_thoai_lien_he: "0933 614 820",
-    chu_tro: { id: 31, ho_ten: "Phạm Quốc Huy", so_dien_thoai: "0933 614 820" },
-    tien_ichs: [
-      { id: 1, ten_tien_ich: "Gác lửng" },
-      { id: 2, ten_tien_ich: "Kệ bếp" },
-      { id: 3, ten_tien_ich: "Wifi miễn phí" },
-    ],
-    trang_thai: "HIEN_THI",
-    tao_luc: "2026-11-28T14:20:00",
-    duyet_luc: "2026-11-28T14:35:00",
-    goi_tin: "Tin Thường",
-    chu_tro_verified: true,
-    has_location_warning: false,
-  },
-  {
-    id: 1035,
-    tieu_de: "Cho thuê phòng trọ giá rẻ trung tâm Quận 1 chỉ 1.2 triệu/tháng",
-    mo_ta: "Liên hệ ngay để xem phòng trực tiếp, hình minh họa.",
-    dia_chi_chi_tiet: "Khu vực Bến Thành, Quận 1, TP. Hồ Chí Minh",
-    quan_huyen: { id: "760", ten_quan: "Quận 1" },
-    phuong_xa: { id: "26740", ten_xa: "Phường Bến Thành" },
-    tinh_thanh: { id: "79", ten_tinh: "TP. Hồ Chí Minh" },
-    gia_thue_min: 1200000,
-    dien_tich_min: 18,
-    loai_phong: "PHONG_TRO",
-    tinh_trang_noi_that: "TRONG",
-    anh_dai_dien:
-      "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=900&q=80",
-    hinh_anhs: [],
-    vi_do: 10.7725,
-    kinh_do: 106.698,
-    ten_lien_he: "Võ Văn K",
-    so_dien_thoai_lien_he: "0977 112 334",
-    chu_tro: { id: 44, ho_ten: "Võ Văn K", so_dien_thoai: "0977 112 334" },
-    tien_ichs: [{ id: 1, ten_tien_ich: "Chỗ để xe" }],
-    trang_thai: "TU_CHOI",
-    ly_do_tu_choi: "Giá niêm yết thấp bất thường so với khu vực và thiếu ảnh thực tế.",
-    tao_luc: "2026-11-28T11:05:00",
-    duyet_luc: "2026-11-28T11:25:00",
-    goi_tin: "Tin Thường",
-    chu_tro_verified: false,
-    has_location_warning: true,
-    warning_text: "Thiếu số nhà cụ thể và giá niêm yết có dấu hiệu câu kéo.",
-  },
-  {
-    id: 1038,
-    tieu_de: "Nhà nguyên căn 2 lầu hẻm xe hơi đường Huỳnh Tấn Phát",
-    mo_ta: "Nhà sạch sẽ thích hợp nhóm bạn hoặc gia đình nhỏ thuê lâu dài.",
-    dia_chi_chi_tiet: "412 Huỳnh Tấn Phát, Phường Bình Thuận, Quận 7, TP. Hồ Chí Minh",
-    quan_huyen: { id: "778", ten_quan: "Quận 7" },
-    phuong_xa: { id: "27475", ten_xa: "Phường Bình Thuận" },
-    tinh_thanh: { id: "79", ten_tinh: "TP. Hồ Chí Minh" },
-    gia_thue_min: 7800000,
-    dien_tich_min: 65,
-    loai_phong: "NHA_NGUYEN_CAN",
-    tinh_trang_noi_that: "CO_BAN",
-    anh_dai_dien:
-      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80",
-    hinh_anhs: [
-      {
-        id: 10,
-        duong_dan_anh:
-          "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80",
-      },
-      {
-        id: 11,
-        duong_dan_anh:
-          "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=900&q=80",
-      },
-    ],
-    vi_do: 10.7422,
-    kinh_do: 106.7318,
-    ten_lien_he: "Đặng Thu Hà",
-    so_dien_thoai_lien_he: "0909 555 812",
-    chu_tro: { id: 52, ho_ten: "Đặng Thu Hà", so_dien_thoai: "0909 555 812" },
-    tien_ichs: [
-      { id: 1, ten_tien_ich: "Hẻm xe hơi" },
-      { id: 2, ten_tien_ich: "Sân phơi" },
-    ],
-    trang_thai: "CAN_SUA_DOI",
-    ly_do_sua_doi: "Vui lòng bổ sung thêm ảnh phòng ngủ tầng 2 và ghi rõ chi phí điện nước.",
-    tao_luc: "2026-11-28T13:10:00",
-    goi_tin: "Tin Thường",
-    chu_tro_verified: true,
-    has_location_warning: true,
-    warning_text: "Cần chủ trọ bổ sung thêm 02 ảnh nội thất thực tế.",
-  },
-];
-
-const INITIAL_AUDIT_LOGS = [
-  {
-    id: "log-1",
-    listingId: 1039,
-    tieu_de: "Phòng trọ mới sơn sửa sạch đẹp đường Lê Văn Sỹ",
-    action: "PHÊ DUYỆT",
-    note: "Đạt đủ 5 tiêu chí kiểm duyệt của PHONGTRO HQC",
-    admin: "Quản trị viên",
-    time: "14:35 • 28/11/2026",
-  },
-  {
-    id: "log-2",
-    listingId: 1035,
-    tieu_de: "Cho thuê phòng trọ giá rẻ trung tâm Quận 1",
-    action: "TỪ CHỐI",
-    note: "Giá niêm yết thấp bất thường và thiếu ảnh thực tế",
-    admin: "Quản trị viên",
-    time: "11:25 • 28/11/2026",
-  },
-];
-
 const REJECT_TEMPLATES = [
   "Hình ảnh mờ, trùng lặp hoặc không đúng thực tế phòng trọ",
   "Giá niêm yết sai lệch bất thường so với mô tả và khu vực",
@@ -313,25 +34,29 @@ const NOI_THAT_MAP = {
   CAO_CAP: "Nội thất cao cấp",
 };
 
-const FALLBACK_IMAGES = [
-  "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=900&q=80",
-];
+const FALLBACK_IMAGE =
+  "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80";
 
+const REVISION_PREFIX = "[Yêu cầu bổ sung/sửa đổi]";
 const ITEMS_PER_PAGE = 2;
+
+const isRevisionListing = (item) =>
+  item.trang_thai === "CAN_SUA_DOI" ||
+  (item.trang_thai === "TU_CHOI" &&
+    typeof item.ly_do_tu_choi === "string" &&
+    item.ly_do_tu_choi.startsWith(REVISION_PREFIX));
 
 export default function DuyetTinDang() {
   const token = localStorage.getItem("token");
 
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [usingMockData, setUsingMockData] = useState(false);
+  const [adminName, setAdminName] = useState("Quản trị viên");
 
   // Header modes & modals
   const [quickMode, setQuickMode] = useState(false);
   const [showLogModal, setShowLogModal] = useState(false);
-  const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
+  const [auditLogs, setAuditLogs] = useState([]);
 
   // Tabs & Filters
   const [activeTab, setActiveTab] = useState("CHO_XU_LY");
@@ -365,106 +90,109 @@ export default function DuyetTinDang() {
   };
 
   const resolveImageUrl = (raw) => {
-    if (!raw) return FALLBACK_IMAGES[0];
-    if (raw.startsWith("http")) return raw;
+    if (!raw) return FALLBACK_IMAGE;
+    if (raw.startsWith("http://") || raw.startsWith("https://")) return raw;
     const clean = raw.startsWith("/") ? raw : `/${raw}`;
     return `${API_BASE}${clean}`;
   };
 
-  const getListingGallery = (item) => {
+  const getRealImageUrls = (item) => {
     const urls = [];
     if (item.anh_dai_dien) urls.push(resolveImageUrl(item.anh_dai_dien));
     if (Array.isArray(item.hinh_anhs)) {
       item.hinh_anhs.forEach((img) => {
-        const u = resolveImageUrl(img.url_anh || img.duong_dan_anh || img.url || img);
-        if (!urls.includes(u)) urls.push(u);
+        const rawUrl = img.url_anh || img.duong_dan_anh || img.url;
+        if (rawUrl) {
+          const u = resolveImageUrl(rawUrl);
+          if (!urls.includes(u)) urls.push(u);
+        }
       });
     }
-    if (urls.length === 0) return FALLBACK_IMAGES;
     return urls;
   };
 
+  const getListingGallery = (item) => {
+    const urls = getRealImageUrls(item);
+    return urls.length > 0 ? urls : [FALLBACK_IMAGE];
+  };
+
+  // Tải danh sách tin chờ duyệt + tin đã duyệt từ BE
   useEffect(() => {
     let isMounted = true;
 
-    const loadListings = async () => {
-      try {
-        let combined = [];
-
-        if (token) {
-          try {
-            const adminRes = await axios.get(`${API_BASE}/api/admin/tin-dang`, {
-              headers: { Authorization: `Bearer ${token}` },
-            });
-            if (adminRes.data?.status === 1 && Array.isArray(adminRes.data.data)) {
-              combined = adminRes.data.data;
-            }
-          } catch {
-            // Fallback to /pending + public listings below if /api/admin/tin-dang is unavailable
+    if (token) {
+      axios
+        .post(
+          `${API_BASE}/api/user/profile`,
+          {},
+          { headers: { Authorization: `Bearer ${token}` } }
+        )
+        .then((res) => {
+          if (isMounted && res.data.status === 1 && res.data.data?.ho_ten) {
+            setAdminName(res.data.data.ho_ten);
           }
-        }
+        })
+        .catch(() => {});
+    }
 
-        if (combined.length === 0) {
-          const requests = [
-            axios.get(`${API_BASE}/api/tin-dang`, { params: { limit: 50 } }),
-          ];
-          if (token) {
-            requests.unshift(
-              axios.get(`${API_BASE}/api/admin/tin-dang/pending`, {
-                headers: { Authorization: `Bearer ${token}` },
-              })
-            );
-          }
+    const requests = [
+      axios.get(`${API_BASE}/api/tin-dang`, { params: { limit: 50 } }),
+    ];
+    if (token) {
+      requests.unshift(
+        axios.get(`${API_BASE}/api/admin/tin-dang/pending`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+      );
+    }
 
-          const results = await Promise.allSettled(requests);
-
-          if (token && results[0].status === "fulfilled" && results[0].value.data?.status === 1) {
-            const pendingData = Array.isArray(results[0].value.data.data)
-              ? results[0].value.data.data
-              : [];
-            combined = [...pendingData];
-          }
-
-          const publicRes = token ? results[1] : results[0];
-          if (publicRes.status === "fulfilled" && publicRes.value.data?.status === 1) {
-            const rawPublic = publicRes.value.data.data?.data || publicRes.value.data.data || [];
-            if (Array.isArray(rawPublic)) {
-              rawPublic.forEach((item) => {
-                if (!combined.some((x) => x.id === item.id)) {
-                  combined.push(item);
-                }
-              });
-            }
-          }
-        }
-
+    Promise.allSettled(requests)
+      .then((results) => {
         if (!isMounted) return;
-        if (combined.length > 0) {
-          setListings(combined);
-          setUsingMockData(false);
-        } else {
-          setListings(SAMPLE_LISTINGS);
-          setUsingMockData(true);
-        }
-      } catch (err) {
-        console.error("Không thể tải danh sách tin đăng:", err);
-        if (isMounted) {
-          setListings(SAMPLE_LISTINGS);
-          setUsingMockData(true);
-        }
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
+        const combined = [];
 
-    loadListings();
+        if (
+          token &&
+          results[0].status === "fulfilled" &&
+          results[0].value.data?.status === 1
+        ) {
+          const pendingData = Array.isArray(results[0].value.data.data)
+            ? results[0].value.data.data
+            : [];
+          combined.push(...pendingData);
+        }
+
+        const publicRes = token ? results[1] : results[0];
+        if (
+          publicRes.status === "fulfilled" &&
+          publicRes.value.data?.status === 1
+        ) {
+          const rawPublic =
+            publicRes.value.data.data?.data || publicRes.value.data.data || [];
+          if (Array.isArray(rawPublic)) {
+            rawPublic.forEach((item) => {
+              if (!combined.some((x) => Number(x.id) === Number(item.id))) {
+                combined.push(item);
+              }
+            });
+          }
+        }
+
+        setListings(combined);
+      })
+      .catch((err) => {
+        console.error("Lỗi lấy danh sách tin đăng:", err);
+      })
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
 
     return () => {
       isMounted = false;
     };
   }, [token]);
 
-  // Derive district list dynamically
+  // Danh sách Quận/Huyện từ dữ liệu tin đăng
   const districtOptions = useMemo(() => {
     const names = new Set();
     listings.forEach((item) => {
@@ -473,22 +201,32 @@ export default function DuyetTinDang() {
     return Array.from(names);
   }, [listings]);
 
-  // Tab counts
+  // Đếm số lượng theo từng tab
   const counts = useMemo(() => {
     return {
       CHO_XU_LY: listings.filter((x) => x.trang_thai === "CHO_XU_LY").length,
       HIEN_THI: listings.filter((x) => x.trang_thai === "HIEN_THI").length,
-      TU_CHOI: listings.filter((x) => x.trang_thai === "TU_CHOI").length,
-      CAN_SUA_DOI: listings.filter((x) => x.trang_thai === "CAN_SUA_DOI").length,
+      TU_CHOI: listings.filter(
+        (x) => x.trang_thai === "TU_CHOI" && !isRevisionListing(x)
+      ).length,
+      CAN_SUA_DOI: listings.filter((x) => isRevisionListing(x)).length,
     };
   }, [listings]);
 
-  // Filtered + Sorted listings
+  // Lọc & sắp xếp tin đăng
   const filteredListings = useMemo(() => {
-    let list = listings.filter((item) => item.trang_thai === activeTab);
+    let list = listings.filter((item) => {
+      if (activeTab === "CAN_SUA_DOI") return isRevisionListing(item);
+      if (activeTab === "TU_CHOI") {
+        return item.trang_thai === "TU_CHOI" && !isRevisionListing(item);
+      }
+      return item.trang_thai === activeTab;
+    });
 
     if (selectedDistrict !== "ALL") {
-      list = list.filter((item) => item.quan_huyen?.ten_quan === selectedDistrict);
+      list = list.filter(
+        (item) => item.quan_huyen?.ten_quan === selectedDistrict
+      );
     }
 
     if (priceRange !== "ALL") {
@@ -504,8 +242,12 @@ export default function DuyetTinDang() {
 
     const sorted = [...list];
     sorted.sort((a, b) => {
-      if (sortBy === "price_asc") return Number(a.gia_thue_min) - Number(b.gia_thue_min);
-      if (sortBy === "price_desc") return Number(b.gia_thue_min) - Number(a.gia_thue_min);
+      if (sortBy === "price_asc") {
+        return Number(a.gia_thue_min) - Number(b.gia_thue_min);
+      }
+      if (sortBy === "price_desc") {
+        return Number(b.gia_thue_min) - Number(a.gia_thue_min);
+      }
       const timeA = a.tao_luc ? new Date(a.tao_luc).getTime() : a.id;
       const timeB = b.tao_luc ? new Date(b.tao_luc).getTime() : b.id;
       return sortBy === "oldest" ? timeA - timeB : timeB - timeA;
@@ -514,7 +256,10 @@ export default function DuyetTinDang() {
     return sorted;
   }, [listings, activeTab, selectedDistrict, priceRange, sortBy]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredListings.length / ITEMS_PER_PAGE));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredListings.length / ITEMS_PER_PAGE)
+  );
   const safePage = Math.min(currentPage, totalPages);
 
   const paginatedListings = useMemo(() => {
@@ -522,7 +267,6 @@ export default function DuyetTinDang() {
     return filteredListings.slice(start, start + ITEMS_PER_PAGE);
   }, [filteredListings, safePage]);
 
-  // Currently selected listing (for emergency report context)
   const focusedListing = useMemo(() => {
     if (selectedListingId) {
       const found = listings.find((x) => x.id === selectedListingId);
@@ -551,34 +295,35 @@ export default function DuyetTinDang() {
   };
 
   const computeAutoChecks = (item) => {
-    const gallery = getListingGallery(item);
-    const hasEnoughImages = Boolean(item.anh_dai_dien) && gallery.length >= 2;
+    const realUrls = getRealImageUrls(item);
+    const hasEnoughImages = Boolean(item.anh_dai_dien) && realUrls.length >= 2;
     const price = Number(item.gia_thue_min) || 0;
-    const validPrice = price >= 1000000 && price <= 30000000;
+    const validPrice = price >= 500000 && price <= 30000000;
     const validLocation =
-      Boolean(item.dia_chi_chi_tiet) &&
-      item.dia_chi_chi_tiet.length >= 12 &&
-      !item.has_location_warning;
-    const validContact = Boolean(item.ten_lien_he || item.chu_tro?.ho_ten) &&
+      Boolean(item.dia_chi_chi_tiet) && item.dia_chi_chi_tiet.trim().length >= 8;
+    const validContact =
+      Boolean(item.ten_lien_he || item.chu_tro?.ho_ten) &&
       Boolean(item.so_dien_thoai_lien_he || item.chu_tro?.so_dien_thoai);
 
     const checks = [
       {
         label: hasEnoughImages
-          ? `Hình ảnh thực tế (${gallery.length} ảnh rõ nét)`
-          : "Cần bổ sung thêm ảnh chụp thực tế rõ nét",
+          ? `Hình ảnh thực tế (${realUrls.length} ảnh rõ nét)`
+          : realUrls.length > 0
+          ? `Mới có ${realUrls.length} ảnh, nên bổ sung thêm`
+          : "Chưa có ảnh thực tế phòng trọ",
         ok: hasEnoughImages,
       },
       {
         label: validPrice
           ? "Giá thuê phù hợp mặt bằng khu vực"
-          : "Giá niêm yết chênh lệch bất thường",
+          : "Giá niêm yết cần kiểm tra lại",
         ok: validPrice,
       },
       {
         label: validLocation
-          ? "Địa chỉ khớp với phường/quận"
-          : item.warning_text || "Cần đối chiếu lại số nhà với phường/quận",
+          ? "Địa chỉ chi tiết đầy đủ"
+          : "Địa chỉ quá ngắn, thiếu số nhà cụ thể",
         ok: validLocation,
       },
       {
@@ -608,14 +353,20 @@ export default function DuyetTinDang() {
         tieu_de: listing.tieu_de,
         action,
         note,
-        admin: "Quản trị viên",
+        admin: adminName,
         time: nowStr,
       },
       ...prev,
     ]);
   };
 
+  // Phê duyệt tin đăng -> HIEN_THI
   const handleApprove = async (listing) => {
+    if (!token) {
+      showToast("Bạn chưa đăng nhập quyền Quản trị viên.", "danger");
+      return;
+    }
+
     if (!quickMode) {
       const confirmed = window.confirm(
         `Xác nhận phê duyệt tin #TD-${listing.id}: "${listing.tieu_de}"?`
@@ -625,27 +376,30 @@ export default function DuyetTinDang() {
 
     setSubmittingAction(true);
     try {
-      if (!usingMockData && token) {
-        await axios.post(
-          `${API_BASE}/api/admin/tin-dang/change-status`,
-          { id: listing.id, trang_thai: "HIEN_THI" },
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-      }
-
-      setListings((prev) =>
-        prev.map((item) =>
-          item.id === listing.id
-            ? { ...item, trang_thai: "HIEN_THI", ly_do_tu_choi: null }
-            : item
-        )
+      const res = await axios.post(
+        `${API_BASE}/api/admin/tin-dang/change-status`,
+        { id: listing.id, trang_thai: "HIEN_THI" },
+        { headers: { Authorization: `Bearer ${token}` } }
       );
-      addAuditLog(listing, "PHÊ DUYỆT", "Tin đăng hợp lệ, hiển thị công khai");
-      showToast(`Đã phê duyệt tin #TD-${listing.id} thành công!`, "success");
+
+      if (res.data.status === 1) {
+        setListings((prev) =>
+          prev.map((item) =>
+            Number(item.id) === Number(listing.id)
+              ? { ...item, trang_thai: "HIEN_THI", ly_do_tu_choi: null }
+              : item
+          )
+        );
+        addAuditLog(listing, "PHÊ DUYỆT", "Tin đăng hợp lệ, hiển thị công khai");
+        showToast(`Đã phê duyệt tin #TD-${listing.id} thành công!`, "success");
+      } else {
+        showToast(res.data.message || "Duyệt tin đăng thất bại.", "danger");
+      }
     } catch (err) {
-      console.error("Lỗi phê duyệt tin:", err);
+      console.error("Lỗi duyệt tin đăng:", err);
       showToast(
-        err.response?.data?.message || "Không thể phê duyệt tin đăng. Vui lòng thử lại.",
+        err.response?.data?.message ||
+          "Không thể phê duyệt tin đăng. Vui lòng thử lại.",
         "danger"
       );
     } finally {
@@ -658,61 +412,70 @@ export default function DuyetTinDang() {
     setReasonInput("");
   };
 
+  // Từ chối hoặc yêu cầu sửa đổi qua API change-status của BE
   const handleConfirmActionModal = async (e) => {
     e.preventDefault();
     if (!actionModal) return;
 
-    if (!reasonInput.trim()) {
-      showToast("Vui lòng nhập hoặc chọn lý do cụ thể.", "warning");
+    if (!token) {
+      showToast("Bạn chưa đăng nhập quyền Quản trị viên.", "danger");
+      return;
+    }
+
+    const trimmedReason = reasonInput.trim();
+    if (!trimmedReason) {
+      showToast("Lý do không được để trống!", "warning");
       return;
     }
 
     const { type, listing } = actionModal;
+    const isReject = type === "REJECT";
+    const apiReason = isReject
+      ? trimmedReason
+      : `${REVISION_PREFIX} ${trimmedReason}`;
+
     setSubmittingAction(true);
-
     try {
-      if (type === "REJECT") {
-        if (!usingMockData && token) {
-          await axios.post(
-            `${API_BASE}/api/admin/tin-dang/change-status`,
-            {
-              id: listing.id,
-              trang_thai: "TU_CHOI",
-              ly_do_tu_choi: reasonInput.trim(),
-            },
-            { headers: { Authorization: `Bearer ${token}` } }
-          );
-        }
+      const res = await axios.post(
+        `${API_BASE}/api/admin/tin-dang/change-status`,
+        {
+          id: listing.id,
+          trang_thai: "TU_CHOI",
+          ly_do_tu_choi: apiReason,
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
 
+      if (res.data.status === 1) {
         setListings((prev) =>
           prev.map((item) =>
-            item.id === listing.id
-              ? { ...item, trang_thai: "TU_CHOI", ly_do_tu_choi: reasonInput.trim() }
-              : item
-          )
-        );
-        addAuditLog(listing, "TỪ CHỐI", reasonInput.trim());
-        showToast(`Đã từ chối tin #TD-${listing.id}.`, "danger");
-      } else {
-        setListings((prev) =>
-          prev.map((item) =>
-            item.id === listing.id
+            Number(item.id) === Number(listing.id)
               ? {
                   ...item,
-                  trang_thai: "CAN_SUA_DOI",
-                  ly_do_sua_doi: reasonInput.trim(),
+                  trang_thai: "TU_CHOI",
+                  ly_do_tu_choi: apiReason,
                 }
               : item
           )
         );
-        addAuditLog(listing, "YÊU CẦU SỬA ĐỔI", reasonInput.trim());
-        showToast(`Đã gửi yêu cầu bổ sung/sửa đổi cho tin #TD-${listing.id}.`, "warning");
+        addAuditLog(
+          listing,
+          isReject ? "TỪ CHỐI" : "YÊU CẦU SỬA ĐỔI",
+          trimmedReason
+        );
+        showToast(
+          isReject
+            ? `Đã từ chối tin #TD-${listing.id} thành công!`
+            : `Đã gửi yêu cầu bổ sung/sửa đổi cho tin #TD-${listing.id}.`,
+          isReject ? "danger" : "warning"
+        );
+        setActionModal(null);
+        setReasonInput("");
+      } else {
+        showToast(res.data.message || "Cập nhật trạng thái thất bại.", "danger");
       }
-
-      setActionModal(null);
-      setReasonInput("");
     } catch (err) {
-      console.error("Lỗi cập nhật trạng thái:", err);
+      console.error("Lỗi từ chối/cập nhật tin đăng:", err);
       showToast(
         err.response?.data?.message || "Có lỗi xảy ra khi xử lý yêu cầu.",
         "danger"
@@ -733,12 +496,16 @@ export default function DuyetTinDang() {
     }
     setShowEmergencyModal(false);
     setEmergencyNote("");
-    showToast("Đã chuyển tiếp hồ sơ khẩn cấp tới bộ phận thanh tra & IT!", "danger");
+    showToast(
+      "Đã ghi nhận chuyển tiếp hồ sơ khẩn cấp tới bộ phận thanh tra & IT!",
+      "danger"
+    );
   };
 
   const padTwo = (n) => String(n).padStart(2, "0");
 
-  const startIdx = filteredListings.length === 0 ? 0 : (safePage - 1) * ITEMS_PER_PAGE + 1;
+  const startIdx =
+    filteredListings.length === 0 ? 0 : (safePage - 1) * ITEMS_PER_PAGE + 1;
   const endIdx = Math.min(safePage * ITEMS_PER_PAGE, filteredListings.length);
 
   return (
@@ -759,17 +526,13 @@ export default function DuyetTinDang() {
       )}
 
       <div className="dtd-container">
-        {/* TOP HEADER BAR (2 & 3) */}
+        {/* TOP HEADER BAR */}
         <header className="dtd-top-header">
           <div className="dtd-title-block">
             <h2>Kiểm Duyệt Tin Đăng Phòng Trọ</h2>
             <p className="dtd-subtitle-note">
-              Đảm bảo tính xác thực, minh bạch thông tin trước khi hiển thị tới người thuê
-              {usingMockData && (
-                <span className="dtd-demo-pill">
-                  <i className="fa-solid fa-database"></i> Dữ liệu mô phỏng
-                </span>
-              )}
+              Đảm bảo tính xác thực, minh bạch thông tin trước khi hiển thị tới
+              người thuê
             </p>
           </div>
 
@@ -808,7 +571,6 @@ export default function DuyetTinDang() {
         <div className="dtd-workspace">
           {/* LEFT COLUMN: TABS, FILTERS, CARDS, PAGINATION */}
           <div className="dtd-main-col">
-            {/* Tabs & Filter Box (5 & 6) */}
             <div className="dtd-controls-card">
               <div className="dtd-tabs-row">
                 <button
@@ -922,7 +684,7 @@ export default function DuyetTinDang() {
               </div>
             </div>
 
-            {/* LISTING CARDS (7, 8, 9) */}
+            {/* LISTING CARDS */}
             {loading ? (
               <div className="dtd-empty-card">
                 <div className="spinner-border text-primary mb-3" role="status"></div>
@@ -934,8 +696,8 @@ export default function DuyetTinDang() {
                 <i className="fa-solid fa-clipboard-check"></i>
                 <h5>Không có tin đăng nào trong mục này</h5>
                 <p>
-                  Hãy thử thay đổi bộ lọc Quận/Huyện, Mức giá hoặc chuyển sang trạng thái
-                  khác.
+                  Hãy thử thay đổi bộ lọc Quận/Huyện, Mức giá hoặc chuyển sang
+                  trạng thái khác.
                 </p>
               </div>
             ) : (
@@ -947,9 +709,13 @@ export default function DuyetTinDang() {
                   const { checks, passedCount, total } = computeAutoChecks(item);
                   const isSelectedOnMap = focusedListing?.id === item.id;
                   const landlordName =
-                    item.ten_lien_he || item.chu_tro?.ho_ten || "Chủ trọ PHONGTRO HQC";
+                    item.ten_lien_he || item.chu_tro?.ho_ten || "Chủ trọ";
                   const landlordPhone =
-                    item.so_dien_thoai_lien_he || item.chu_tro?.so_dien_thoai || "Chưa cập nhật";
+                    item.so_dien_thoai_lien_he ||
+                    item.chu_tro?.so_dien_thoai ||
+                    "Chưa cập nhật";
+                  const isVerifiedHost = item.chu_tro?.trang_thai === "HOAT_DONG";
+                  const isRevision = isRevisionListing(item);
 
                   return (
                     <article
@@ -963,18 +729,17 @@ export default function DuyetTinDang() {
                           <span className="dtd-code-badge">TIN #TD-{item.id}</span>
 
                           {item.trang_thai === "CHO_XU_LY" && (
-                            <span className="dtd-tag red">
-                              {item.isUrgent ? "Chờ duyệt • Khẩn cấp" : "Chờ kiểm duyệt"}
-                            </span>
+                            <span className="dtd-tag red">Chờ kiểm duyệt</span>
                           )}
                           {item.trang_thai === "HIEN_THI" && (
                             <span className="dtd-tag green">Đã phê duyệt</span>
                           )}
-                          {item.trang_thai === "TU_CHOI" && (
-                            <span className="dtd-tag red">Bị từ chối</span>
-                          )}
-                          {item.trang_thai === "CAN_SUA_DOI" && (
+                          {isRevision ? (
                             <span className="dtd-tag amber">Cần sửa đổi</span>
+                          ) : (
+                            item.trang_thai === "TU_CHOI" && (
+                              <span className="dtd-tag red">Bị từ chối</span>
+                            )
                           )}
 
                           <span className="dtd-tag blue">
@@ -982,9 +747,7 @@ export default function DuyetTinDang() {
                           </span>
 
                           <span className="dtd-tag soft-blue">
-                            {item.goi_tin ||
-                              NOI_THAT_MAP[item.tinh_trang_noi_that] ||
-                              "Tin tiêu chuẩn"}
+                            {NOI_THAT_MAP[item.tinh_trang_noi_that] || "Cơ bản"}
                           </span>
                         </div>
 
@@ -1006,9 +769,16 @@ export default function DuyetTinDang() {
                             }}
                             title="Nhấn để phóng to & xem chi tiết"
                           >
-                            <img src={mainImg} alt={item.tieu_de} />
+                            <img
+                              src={mainImg}
+                              alt={item.tieu_de}
+                              onError={(e) => {
+                                e.currentTarget.src = FALLBACK_IMAGE;
+                              }}
+                            />
                             <span className="dtd-photo-count">
-                              <i className="fa-regular fa-images"></i> {gallery.length} ảnh
+                              <i className="fa-regular fa-images"></i>{" "}
+                              {getRealImageUrls(item).length} ảnh
                             </span>
                           </div>
 
@@ -1028,7 +798,13 @@ export default function DuyetTinDang() {
                                   }));
                                 }}
                               >
-                                <img src={thumbUrl} alt={`Ảnh ${idx + 1}`} />
+                                <img
+                                  src={thumbUrl}
+                                  alt={`Ảnh ${idx + 1}`}
+                                  onError={(e) => {
+                                    e.currentTarget.src = FALLBACK_IMAGE;
+                                  }}
+                                />
                               </button>
                             ))}
                           </div>
@@ -1039,10 +815,14 @@ export default function DuyetTinDang() {
                           <h3 className="dtd-listing-title">{item.tieu_de}</h3>
 
                           <div className="dtd-price-row">
-                            <span className="dtd-price">{formatPrice(item.gia_thue_min)}</span>
+                            <span className="dtd-price">
+                              {formatPrice(item.gia_thue_min)}
+                            </span>
                             <span className="dtd-meta-pill">
                               <i className="fa-solid fa-vector-square"></i>{" "}
-                              {Math.round(Number(item.dien_tich_min) || 20)} m²
+                              {item.dien_tich_min
+                                ? `${Number(item.dien_tich_min)} m²`
+                                : "-- m²"}
                             </span>
                             <span className="dtd-meta-pill">
                               <i className="fa-solid fa-couch"></i>{" "}
@@ -1068,38 +848,34 @@ export default function DuyetTinDang() {
                             </div>
                             <span
                               className={`dtd-verified-chip ${
-                                item.chu_tro_verified === false ? "unverified" : ""
+                                isVerifiedHost ? "" : "unverified"
                               }`}
                             >
                               <i
                                 className={`fa-solid ${
-                                  item.chu_tro_verified === false
-                                    ? "fa-circle-exclamation"
-                                    : "fa-circle-check"
+                                  isVerifiedHost
+                                    ? "fa-circle-check"
+                                    : "fa-circle-exclamation"
                                 }`}
                               ></i>
-                              {item.chu_tro_verified === false
-                                ? "Cần xác minh"
-                                : "Chủ trọ xác thực"}
+                              {isVerifiedHost ? "Chủ trọ xác thực" : "Chờ xác thực"}
                             </span>
                           </div>
 
                           {/* Amenities */}
                           <div className="dtd-amenities-row">
-                            {(item.tien_ichs && item.tien_ichs.length > 0
-                              ? item.tien_ichs
-                              : [
-                                  { id: "d1", ten_tien_ich: "Wifi miễn phí" },
-                                  { id: "d2", ten_tien_ich: "Chỗ để xe" },
-                                  { id: "d3", ten_tien_ich: "An ninh 24/7" },
-                                ]
-                            )
-                              .slice(0, 5)
-                              .map((ti) => (
+                            {Array.isArray(item.tien_ichs) &&
+                            item.tien_ichs.length > 0 ? (
+                              item.tien_ichs.slice(0, 5).map((ti) => (
                                 <span key={ti.id} className="dtd-amenity-pill">
                                   {ti.ten_tien_ich}
                                 </span>
-                              ))}
+                              ))
+                            ) : (
+                              <span className="dtd-amenity-pill">
+                                Chưa cập nhật tiện ích
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1108,8 +884,8 @@ export default function DuyetTinDang() {
                       <div className="dtd-check-box">
                         <div className="dtd-check-header">
                           <span className="dtd-check-title">
-                            <i className="fa-solid fa-list-check"></i> Kiểm tra tự động & đối
-                            chiếu nội dung
+                            <i className="fa-solid fa-list-check"></i> Kiểm tra tự
+                            động & đối chiếu nội dung
                           </span>
                           <span
                             className={`dtd-check-score ${
@@ -1138,18 +914,18 @@ export default function DuyetTinDang() {
                           ))}
                         </div>
 
-                        {(item.ly_do_tu_choi || item.ly_do_sua_doi) && (
+                        {item.ly_do_tu_choi && (
                           <div className="dtd-decision-note">
                             <i className="fa-solid fa-comment-dots"></i>
                             <span>
                               <strong>Phản hồi kiểm duyệt:</strong>{" "}
-                              {item.ly_do_tu_choi || item.ly_do_sua_doi}
+                              {item.ly_do_tu_choi}
                             </span>
                           </div>
                         )}
                       </div>
 
-                      {/* Bottom Action Row (8 & 9) */}
+                      {/* Bottom Action Row */}
                       <div className="dtd-card-actions">
                         <div className="dtd-card-actions-left">
                           <button
@@ -1181,37 +957,36 @@ export default function DuyetTinDang() {
                             </button>
                           )}
 
-                          {item.trang_thai !== "CAN_SUA_DOI" &&
-                            item.trang_thai !== "HIEN_THI" && (
-                              <button
-                                type="button"
-                                className="dtd-btn-revision"
-                                disabled={submittingAction}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openActionModal("REVISION", item);
-                                }}
-                              >
-                                <i className="fa-solid fa-pen-to-square"></i>
-                                <span>Yêu cầu bổ sung/sửa đổi</span>
-                              </button>
-                            )}
-
-                          {item.trang_thai !== "HIEN_THI" &&
-                            item.trang_thai !== "TU_CHOI" && (
+                          {!isRevision && item.trang_thai !== "HIEN_THI" && (
                             <button
                               type="button"
-                              className="dtd-btn-approve"
+                              className="dtd-btn-revision"
                               disabled={submittingAction}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleApprove(item);
+                                openActionModal("REVISION", item);
                               }}
                             >
-                              <i className="fa-solid fa-check"></i>
-                              <span>Phê Duyệt Tin Ngay</span>
+                              <i className="fa-solid fa-pen-to-square"></i>
+                              <span>Yêu cầu bổ sung/sửa đổi</span>
                             </button>
                           )}
+
+                          {item.trang_thai !== "HIEN_THI" &&
+                            item.trang_thai !== "TU_CHOI" && (
+                              <button
+                                type="button"
+                                className="dtd-btn-approve"
+                                disabled={submittingAction}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleApprove(item);
+                                }}
+                              >
+                                <i className="fa-solid fa-check"></i>
+                                <span>Phê Duyệt Tin Ngay</span>
+                              </button>
+                            )}
                         </div>
                       </div>
                     </article>
@@ -1241,22 +1016,26 @@ export default function DuyetTinDang() {
                   <i className="fa-solid fa-chevron-left"></i>
                 </button>
 
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                  <button
-                    key={page}
-                    type="button"
-                    className={`dtd-page-btn ${safePage === page ? "active" : ""}`}
-                    onClick={() => setCurrentPage(page)}
-                  >
-                    {page}
-                  </button>
-                ))}
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                  (page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      className={`dtd-page-btn ${safePage === page ? "active" : ""}`}
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  )
+                )}
 
                 <button
                   type="button"
                   className="dtd-page-btn"
                   disabled={safePage >= totalPages}
-                  onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
+                  onClick={() =>
+                    setCurrentPage(Math.min(totalPages, safePage + 1))
+                  }
                   aria-label="Trang sau"
                 >
                   <i className="fa-solid fa-chevron-right"></i>
@@ -1265,9 +1044,8 @@ export default function DuyetTinDang() {
             </div>
           </div>
 
-          {/* RIGHT SIDEBAR COLUMN (10, 11, 12, 13) */}
+          {/* RIGHT SIDEBAR COLUMN */}
           <aside className="dtd-side-col">
-            {/* (10) 5 TIÊU CHÍ BẮT BUỘC */}
             <div className="dtd-side-card">
               <div className="dtd-side-card-title">
                 QUY CHUẨN KIỂM DUYỆT - 5 TIÊU CHÍ BẮT BUỘC CỦA PHONGTRO HQC
@@ -1312,14 +1090,13 @@ export default function DuyetTinDang() {
               </div>
             </div>
 
-            {/* (12 & 13) TRỢ GIÚP VẬN HÀNH & HOTLINE */}
             <div className="dtd-side-card">
               <div className="dtd-side-card-title">
                 TRỢ GIÚP VẬN HÀNH & HOTLINE BÁO CÁO KHẨN CẤP
               </div>
               <p className="dtd-help-desc">
-                Khi phát hiện tin đăng lừa đảo hoặc thông tin sai lệch nghiêm trọng, quản
-                trị viên có thể chuyển tiếp thanh tra xử lý ngay.
+                Khi phát hiện tin đăng lừa đảo hoặc thông tin sai lệch nghiêm
+                trọng, quản trị viên có thể chuyển tiếp thanh tra xử lý ngay.
               </p>
 
               <div className="dtd-help-footer">
@@ -1349,7 +1126,9 @@ export default function DuyetTinDang() {
           <div className="dtd-modal-box lg" onClick={(e) => e.stopPropagation()}>
             <div className="dtd-modal-header">
               <div>
-                <span className="dtd-code-badge me-2">TIN #TD-{detailListing.id}</span>
+                <span className="dtd-code-badge me-2">
+                  TIN #TD-{detailListing.id}
+                </span>
                 <h5 className="d-inline-block mb-0">{detailListing.tieu_de}</h5>
               </div>
               <button
@@ -1364,7 +1143,14 @@ export default function DuyetTinDang() {
             <div className="dtd-modal-body">
               <div className="dtd-modal-gallery">
                 {getListingGallery(detailListing).map((url, idx) => (
-                  <img key={idx} src={url} alt={`Chi tiết ${idx + 1}`} />
+                  <img
+                    key={idx}
+                    src={url}
+                    alt={`Chi tiết ${idx + 1}`}
+                    onError={(e) => {
+                      e.currentTarget.src = FALLBACK_IMAGE;
+                    }}
+                  />
                 ))}
               </div>
 
@@ -1378,7 +1164,10 @@ export default function DuyetTinDang() {
                 <div>
                   <label>Diện tích & Loại phòng</label>
                   <p>
-                    {Math.round(Number(detailListing.dien_tich_min) || 20)} m² •{" "}
+                    {detailListing.dien_tich_min
+                      ? `${Number(detailListing.dien_tich_min)} m²`
+                      : "-- m²"}{" "}
+                    •{" "}
                     {LOAI_PHONG_MAP[detailListing.loai_phong] || "Phòng trọ"}
                   </p>
                 </div>
@@ -1387,7 +1176,8 @@ export default function DuyetTinDang() {
                   <p>
                     {detailListing.ten_lien_he || detailListing.chu_tro?.ho_ten} (
                     {detailListing.so_dien_thoai_lien_he ||
-                      detailListing.chu_tro?.so_dien_thoai}
+                      detailListing.chu_tro?.so_dien_thoai ||
+                      "Chưa cập nhật"}
                     )
                   </p>
                 </div>
@@ -1413,18 +1203,18 @@ export default function DuyetTinDang() {
               </button>
               {detailListing.trang_thai !== "HIEN_THI" &&
                 detailListing.trang_thai !== "TU_CHOI" && (
-                <button
-                  type="button"
-                  className="dtd-btn-approve"
-                  onClick={() => {
-                    const target = detailListing;
-                    setDetailListing(null);
-                    handleApprove(target);
-                  }}
-                >
-                  <i className="fa-solid fa-check"></i> Phê Duyệt Tin Ngay
-                </button>
-              )}
+                  <button
+                    type="button"
+                    className="dtd-btn-approve"
+                    onClick={() => {
+                      const target = detailListing;
+                      setDetailListing(null);
+                      handleApprove(target);
+                    }}
+                  >
+                    <i className="fa-solid fa-check"></i> Phê Duyệt Tin Ngay
+                  </button>
+                )}
             </div>
           </div>
         </div>
@@ -1458,7 +1248,9 @@ export default function DuyetTinDang() {
                   {actionModal.listing.tieu_de}
                 </p>
 
-                <label className="dtd-modal-label">Chọn nhanh lý do phổ biến:</label>
+                <label className="dtd-modal-label">
+                  Chọn nhanh lý do phổ biến:
+                </label>
                 <div className="dtd-template-chips">
                   {(actionModal.type === "REJECT"
                     ? REJECT_TEMPLATES
@@ -1478,7 +1270,8 @@ export default function DuyetTinDang() {
                 </div>
 
                 <label className="dtd-modal-label mt-3">
-                  Nội dung phản hồi gửi chủ trọ <span className="text-danger">*</span>
+                  Nội dung phản hồi gửi chủ trọ{" "}
+                  <span className="text-danger">*</span>
                 </label>
                 <textarea
                   rows={4}
@@ -1541,30 +1334,38 @@ export default function DuyetTinDang() {
 
             <div className="dtd-modal-body">
               <div className="dtd-log-list">
-                {auditLogs.map((log) => (
-                  <div key={log.id} className="dtd-log-item">
-                    <div className="dtd-log-top">
-                      <span className="dtd-code-badge">#TD-{log.listingId}</span>
-                      <span
-                        className={`dtd-tag ${
-                          log.action === "PHÊ DUYỆT"
-                            ? "green"
-                            : log.action === "YÊU CẦU SỬA ĐỔI"
-                            ? "amber"
-                            : "red"
-                        }`}
-                      >
-                        {log.action}
-                      </span>
-                      <span className="dtd-log-time">{log.time}</span>
+                {auditLogs.length === 0 ? (
+                  <p className="text-muted text-center py-4 mb-0">
+                    Chưa có hoạt động kiểm duyệt nào trong phiên làm việc này.
+                  </p>
+                ) : (
+                  auditLogs.map((log) => (
+                    <div key={log.id} className="dtd-log-item">
+                      <div className="dtd-log-top">
+                        <span className="dtd-code-badge">
+                          #TD-{log.listingId}
+                        </span>
+                        <span
+                          className={`dtd-tag ${
+                            log.action === "PHÊ DUYỆT"
+                              ? "green"
+                              : log.action === "YÊU CẦU SỬA ĐỔI"
+                              ? "amber"
+                              : "red"
+                          }`}
+                        >
+                          {log.action}
+                        </span>
+                        <span className="dtd-log-time">{log.time}</span>
+                      </div>
+                      <div className="dtd-log-title">{log.tieu_de}</div>
+                      <div className="dtd-log-note">
+                        <strong>Ghi chú:</strong> {log.note} •{" "}
+                        <em>Thực hiện bởi {log.admin}</em>
+                      </div>
                     </div>
-                    <div className="dtd-log-title">{log.tieu_de}</div>
-                    <div className="dtd-log-note">
-                      <strong>Ghi chú:</strong> {log.note} •{" "}
-                      <em>Thực hiện bởi {log.admin}</em>
-                    </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           </div>
@@ -1596,7 +1397,8 @@ export default function DuyetTinDang() {
               <div className="dtd-modal-body">
                 {focusedListing && (
                   <p className="dtd-modal-target-title">
-                    Tin đang chọn: #TD-{focusedListing.id} — {focusedListing.tieu_de}
+                    Tin đang chọn: #TD-{focusedListing.id} —{" "}
+                    {focusedListing.tieu_de}
                   </p>
                 )}
                 <label className="dtd-modal-label">

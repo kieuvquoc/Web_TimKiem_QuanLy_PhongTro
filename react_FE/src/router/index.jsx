@@ -1,4 +1,3 @@
-import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 
 import Content from '../layout/Content/Content';
@@ -25,12 +24,13 @@ import QuanLyDanhGia from '../components/Admin/QuanLyDanhGia/QuanLyDanhGia';
 import QuanLyBaoCao from '../components/Admin/QuanLyBaoCao/QuanLyBaoCao';
 import QuanLyTaiKhoanNguoiDung from '../components/Admin/QuanLyTaiKhoanNguoiDung/QuanLyTaiKhoanNguoiDung';
 import DuyetTinDang from '../components/Admin/DuyetTinDang/DuyetTinDang';
+import HoTroKhachHang from '../components/Admin/HoTroKhachHang/HoTroKhachHang';
 
 import DangTinPhongTro from '../components/ChuTro/DangTinPhongTro/DangTinPhongTro';
 import QuanLyThongTinChuTro from '../components/ChuTro/QuanLyThongTinChuTro/QuanLyThongTinChuTro';
 import QuanLyLichHen from '../components/ChuTro/QuanLyLichHen/QuanLyLichHen';
 import QuanLyPhongTro from '../components/ChuTro/QuanLyPhongTro/QuanLyPhongTro';
-// import QuanLyTinDang from '../components/ChuTro/QuanLyTinDang/QuanLyTinDang';
+import QuanLyTinDang from '../components/ChuTro/QuanLyTinDang/QuanLyTinDang';
 
 // import trangchutest from '../components/trangchutest';
 function AppRouter() {
@@ -56,6 +56,7 @@ function AppRouter() {
                     <Route path="quan-ly-thong-tin-admin" element={<QuanLyThongTinAdmin />} />
                     <Route path="quan-ly-tai-khoan-nguoi-dung" element={<QuanLyTaiKhoanNguoiDung />} />
                     <Route path="duyet-tin-dang" element={<DuyetTinDang />} />
+                    <Route path="ho-tro-khach-hang" element={<HoTroKhachHang />} />
                 </Route>
             </Route>
 
@@ -66,7 +67,7 @@ function AppRouter() {
                     <Route path="quan-ly-thong-tin-chu-tro" element={<QuanLyThongTinChuTro />} />
                     <Route path="quan-ly-lich-hen" element={<QuanLyLichHen />} />
                     <Route path="quan-ly-phong-tro" element={<QuanLyPhongTro />} />
-                    {/* <Route path="quan-ly-tin-dang" element={<QuanLyTinDang />} /> */}
+                    <Route path="quan-ly-tin-dang" element={<QuanLyTinDang />} />
                 </Route>
             </Route>
 

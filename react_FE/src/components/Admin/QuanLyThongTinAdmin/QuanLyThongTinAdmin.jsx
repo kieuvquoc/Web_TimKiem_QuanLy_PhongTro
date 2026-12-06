@@ -23,68 +23,7 @@ export default function QuanLyThongTinAdmin() {
   const [matKhauMoi, setMatKhauMoi] = useState("");
   const [xacNhanMatKhau, setXacNhanMatKhau] = useState("");
 
-  const [pendingList, setPendingList] = useState([]);
   const token = localStorage.getItem("token");
-
-  const fetchPendingListings = () => {
-    axios.get("http://127.0.0.1:8000/api/admin/tin-dang/pending", {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-    .then(res => {
-      if (res.data.status === 1) {
-        setPendingList(res.data.data);
-      }
-    })
-    .catch(err => console.error("Lỗi lấy danh sách tin chờ duyệt:", err));
-  };
-
-  const handleApproveListing = async (id) => {
-    try {
-      const res = await axios.post("http://127.0.0.1:8000/api/admin/tin-dang/change-status", {
-        id: id,
-        trang_thai: 'HIEN_THI'
-      }, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.data.status === 1) {
-        alert("Duyệt tin đăng thành công!");
-        fetchPendingListings();
-      } else {
-        alert(res.data.message || "Duyệt thất bại");
-      }
-    } catch (err) {
-      console.error("Lỗi duyệt tin đăng:", err);
-      alert("Lỗi duyệt tin đăng.");
-    }
-  };
-
-  const handleRejectListing = async (id) => {
-    const reason = prompt("Nhập lý do từ chối bài đăng này:");
-    if (reason === null) return;
-    if (!reason.trim()) {
-      alert("Lý do từ chối không được để trống!");
-      return;
-    }
-
-    try {
-      const res = await axios.post("http://127.0.0.1:8000/api/admin/tin-dang/change-status", {
-        id: id,
-        trang_thai: 'TU_CHOI',
-        ly_do_tu_choi: reason
-      }, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.data.status === 1) {
-        alert("Từ chối tin đăng thành công!");
-        fetchPendingListings();
-      } else {
-        alert(res.data.message || "Từ chối thất bại");
-      }
-    } catch (err) {
-      console.error("Lỗi từ chối tin đăng:", err);
-      alert("Lỗi từ chối tin đăng.");
-    }
-  };
 
   // Fetch user profile on mount
   useEffect(() => {
@@ -115,8 +54,6 @@ export default function QuanLyThongTinAdmin() {
         setEmail(u.email || "");
       }
     });
-
-    fetchPendingListings();
   }, [token]);
 
   // Handle Save Profile
@@ -537,60 +474,6 @@ export default function QuanLyThongTinAdmin() {
 
                   <button type="button" className="btn btn-outline-success btn-sm">Xem</button>
                 </div>
-              </div>
-            </div>
-
-            {/* Danh sách tin đăng chờ duyệt */}
-            <div className="profile-form-card mt-3">
-              <div className="profile-card-title d-flex justify-content-between align-items-center">
-                <div>
-                  <h5>Danh sách tin đăng chờ duyệt</h5>
-                  <p>Xem và kiểm duyệt các bài đăng mới từ chủ trọ</p>
-                </div>
-                <span className="badge bg-warning text-dark fw-bold px-3 py-2 rounded-pill">
-                  {pendingList.length} tin chờ duyệt
-                </span>
-              </div>
-
-              <div className="pending-listings-list mt-3">
-                {pendingList.length > 0 ? (
-                  <div className="d-flex flex-column gap-3">
-                    {pendingList.map(item => (
-                      <div key={item.id} className="p-3 border rounded bg-light">
-                        <div className="d-flex gap-3 align-items-start">
-                          <img 
-                            src={item.anh_dai_dien ? (item.anh_dai_dien.startsWith('http') ? item.anh_dai_dien : `http://127.0.0.1:8000/${item.anh_dai_dien}`) : 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=150&q=80'} 
-                            alt={item.tieu_de} 
-                            className="rounded"
-                            style={{ width: '80px', height: '80px', objectFit: 'cover' }}
-                          />
-                          <div className="flex-grow-1">
-                            <h6 className="fw-bold mb-1">{item.tieu_de}</h6>
-                            <p className="text-muted small mb-2 text-truncate" style={{ maxWidth: '400px' }}>{item.dia_chi_chi_tiet}</p>
-                            <div className="d-flex gap-3 text-muted small">
-                              <span><i className="fa-solid fa-user me-1"></i>{item.ten_lien_he || (item.chu_tro?.ho_ten)}</span>
-                              <span><i className="fa-solid fa-phone me-1"></i>{item.so_dien_thoai_lien_he || (item.chu_tro?.so_dien_thoai)}</span>
-                              <span><i className="fa-solid fa-money-bill-wave me-1"></i>{Number(item.gia_thue_min).toLocaleString('vi-VN')} đ/tháng</span>
-                            </div>
-                          </div>
-                          <div className="d-flex flex-column gap-2">
-                            <button onClick={() => handleApproveListing(item.id)} className="btn btn-sm btn-success px-3">
-                              <i className="fa-solid fa-check me-1"></i> Duyệt
-                            </button>
-                            <button onClick={() => handleRejectListing(item.id)} className="btn btn-sm btn-danger px-3">
-                              <i className="fa-solid fa-xmark me-1"></i> Từ chối
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-4 text-muted bg-white rounded border">
-                    <i className="fa-solid fa-clipboard-check fa-2x mb-2 text-secondary"></i>
-                    <p className="mb-0 small">Không có tin đăng nào đang chờ duyệt.</p>
-                  </div>
-                )}
               </div>
             </div>
           </div>

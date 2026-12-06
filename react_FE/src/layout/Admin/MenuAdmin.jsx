@@ -1,4 +1,3 @@
-import React from "react";
 import { NavLink } from "react-router-dom";
 import "./MenuAdmin.css";
 
@@ -42,9 +41,9 @@ export default function MenuAdmin() {
           <span>Quản lý tài khoản người dùng</span>
         </NavLink>
 
-        <NavLink to="/admin/duyet-phong-tro" className="admin-nav-link">
+        <NavLink to="/admin/duyet-tin-dang" className="admin-nav-link">
           <i className="fa-solid fa-house-circle-check"></i>
-          <span>Duyệt phòng trọ</span>
+          <span>Duyệt tin đăng</span>
         </NavLink>
 
         <NavLink to="/admin/quan-ly-danh-gia" className="admin-nav-link">
@@ -55,6 +54,11 @@ export default function MenuAdmin() {
         <NavLink to="/admin/quan-ly-bao-cao" className="admin-nav-link">
           <i className="fa-solid fa-flag"></i>
           <span>Quản lý báo cáo</span>
+        </NavLink>
+
+        <NavLink to="/admin/ho-tro-khach-hang" className="admin-nav-link">
+          <i className="fa-solid fa-headset"></i>
+          <span>Hỗ trợ khách hàng</span>
         </NavLink>
 
         <div className="menu-group-title">Tài khoản</div>

@@ -25,12 +25,14 @@ import QuanLyBaoCao from '../components/Admin/QuanLyBaoCao/QuanLyBaoCao';
 import QuanLyTaiKhoanNguoiDung from '../components/Admin/QuanLyTaiKhoanNguoiDung/QuanLyTaiKhoanNguoiDung';
 import DuyetTinDang from '../components/Admin/DuyetTinDang/DuyetTinDang';
 import HoTroKhachHang from '../components/Admin/HoTroKhachHang/HoTroKhachHang';
+import ThongKe from '../components/Admin/ThongKe/ThongKe';
 
 import DangTinPhongTro from '../components/ChuTro/DangTinPhongTro/DangTinPhongTro';
 import QuanLyThongTinChuTro from '../components/ChuTro/QuanLyThongTinChuTro/QuanLyThongTinChuTro';
 import QuanLyLichHen from '../components/ChuTro/QuanLyLichHen/QuanLyLichHen';
 import QuanLyPhongTro from '../components/ChuTro/QuanLyPhongTro/QuanLyPhongTro';
 import QuanLyTinDang from '../components/ChuTro/QuanLyTinDang/QuanLyTinDang';
+import XemThongBaoPhanHoiKH from '../components/ChuTro/XemThongBao&PhanHoiKH/XemThongBao&PhanHoiKH';
 
 // import trangchutest from '../components/trangchutest';
 function AppRouter() {
@@ -51,6 +53,7 @@ function AppRouter() {
             {/* Admin routes protected with role ADMIN */}
             <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
                 <Route path="/admin" element={<ContentAdmin />}>
+                    <Route path="thong-ke" element={<ThongKe />} />
                     <Route path="quan-ly-danh-gia" element={<QuanLyDanhGia />} />
                     <Route path="quan-ly-bao-cao" element={<QuanLyBaoCao />} />
                     <Route path="quan-ly-thong-tin-admin" element={<QuanLyThongTinAdmin />} />
@@ -68,6 +71,7 @@ function AppRouter() {
                     <Route path="quan-ly-lich-hen" element={<QuanLyLichHen />} />
                     <Route path="quan-ly-phong-tro" element={<QuanLyPhongTro />} />
                     <Route path="quan-ly-tin-dang" element={<QuanLyTinDang />} />
+                    <Route path="thong-bao-va-phan-hoi" element={<XemThongBaoPhanHoiKH />} />
                 </Route>
             </Route>
 

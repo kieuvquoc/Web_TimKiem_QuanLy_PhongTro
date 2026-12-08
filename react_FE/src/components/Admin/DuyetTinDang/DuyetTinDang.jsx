@@ -452,7 +452,7 @@ export default function DuyetTinDang() {
             Number(item.id) === Number(listing.id)
               ? {
                   ...item,
-                  trang_thai: "TU_CHOI",
+                   trang_thai: "TU_CHOI",
                   ly_do_tu_choi: apiReason,
                 }
               : item

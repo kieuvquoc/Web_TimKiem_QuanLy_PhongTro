@@ -23,6 +23,11 @@ export default function Menu() {
           <i className="fa-solid fa-calendar-check me-2"></i>Quản lý lịch hẹn
         </NavLink>
       </li>
+      <li className="nav-item">
+        <NavLink to="/chu-tro/thong-bao-va-phan-hoi" className={({ isActive }) => `nav-link border-0 fw-semibold px-3 py-2 rounded-3 text-secondary ${isActive ? 'bg-light text-primary' : 'hover-bg-light'}`}>
+          <i className="fa-solid fa-bell me-2"></i>Thông báo &amp; phản hồi
+        </NavLink>
+      </li>
     </ul>
   );
 }

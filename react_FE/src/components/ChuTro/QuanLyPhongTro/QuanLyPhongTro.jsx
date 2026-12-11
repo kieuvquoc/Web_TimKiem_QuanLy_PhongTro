@@ -85,6 +85,7 @@ export default function QuanLyPhongTro() {
   const [showAddTenantForm, setShowAddTenantForm] = useState(false);
   const [newTenantHoTen, setNewTenantHoTen] = useState("");
   const [newTenantSdt, setNewTenantSdt] = useState("");
+  const [newTenantEmail, setNewTenantEmail] = useState("");
   const [newTenantGioiTinh, setNewTenantGioiTinh] = useState("NAM");
   const [newTenantNgayVao, setNewTenantNgayVao] = useState(new Date().toISOString().split('T')[0]);
   const [newTenantKhachHangId, setNewTenantKhachHangId] = useState(null);
@@ -304,6 +305,7 @@ export default function QuanLyPhongTro() {
     setShowAddTenantForm(false);
     setNewTenantHoTen("");
     setNewTenantSdt("");
+    setNewTenantEmail("");
     setNewTenantGioiTinh("NAM");
     setNewTenantKhachHangId(null);
 
@@ -318,7 +320,7 @@ export default function QuanLyPhongTro() {
     .catch(err => console.error("Lỗi lấy thông tin người ở:", err))
     .finally(() => setLoadingNguoiOs(false));
 
-    // Fetch viewing appointments for this room (approved or pending)
+    // Fetch viewing appointments for this room (completed, approved, or pending)
     axios.get("http://127.0.0.1:8000/api/lich-hen-xem-phong", {
       headers: { Authorization: `Bearer ${token}` }
     })
@@ -326,7 +328,7 @@ export default function QuanLyPhongTro() {
       if (res.data.status === 1) {
         const filtered = res.data.data.filter(
           appt => appt.phong_tro_id === room.id && 
-          (appt.trang_thai === "DA_CHAP_NHAN" || appt.trang_thai === "DA_XAC_NHAN" || appt.trang_thai === "CHO_XAC_NHAN")
+          (appt.trang_thai === "DA_HOAN_THANH" || appt.trang_thai === "DA_CHAP_NHAN" || appt.trang_thai === "DA_XAC_NHAN" || appt.trang_thai === "CHO_XAC_NHAN")
         );
         setAppointments(filtered);
       }
@@ -538,6 +540,7 @@ export default function QuanLyPhongTro() {
     if (appt.khach_hang) {
       setNewTenantHoTen(appt.khach_hang.ho_ten || "");
       setNewTenantSdt(appt.khach_hang.so_dien_thoai || "");
+      setNewTenantEmail(appt.khach_hang.email || "");
       setNewTenantGioiTinh(appt.khach_hang.gioi_tinh === "NU" ? "NU" : "NAM");
       setNewTenantKhachHangId(appt.khach_hang.id);
     }
@@ -552,7 +555,8 @@ export default function QuanLyPhongTro() {
       phong_tro_id: selectedRoomForNguoiO.id,
       khach_hang_id: newTenantKhachHangId,
       ho_ten: newTenantHoTen,
-      so_dien_thoai: newTenantSdt,
+      so_dien_thoai: newTenantSdt.trim() || null,
+      email: newTenantEmail.trim() || null,
       gioi_tinh: newTenantGioiTinh,
       ngay_vao: newTenantNgayVao,
     };
@@ -565,6 +569,7 @@ export default function QuanLyPhongTro() {
         alert("Thêm người ở thành công!");
         setNewTenantHoTen("");
         setNewTenantSdt("");
+        setNewTenantEmail("");
         setNewTenantKhachHangId(null);
         setShowAddTenantForm(false);
         handleShowNguoiO(selectedRoomForNguoiO);
@@ -576,6 +581,43 @@ export default function QuanLyPhongTro() {
     .catch(err => {
       console.error(err);
       alert(err.response?.data?.message || "Đã xảy ra lỗi khi thêm người ở.");
+    });
+  };
+
+  // Mark Tenant as Left (DA_ROI)
+  const handleMarkTenantLeft = (tenant) => {
+    if (!window.confirm(`Xác nhận "${tenant.ho_ten}" đã rời khỏi phòng này?`)) return;
+
+    const ngayVaoFormatted = tenant.ngay_vao
+      ? String(tenant.ngay_vao).slice(0, 10)
+      : new Date().toISOString().split('T')[0];
+
+    const payload = {
+      id: tenant.id,
+      ho_ten: tenant.ho_ten,
+      so_dien_thoai: tenant.so_dien_thoai || null,
+      email: tenant.email || null,
+      gioi_tinh: tenant.gioi_tinh,
+      ngay_vao: ngayVaoFormatted,
+      ngay_roi: new Date().toISOString().split('T')[0],
+      trang_thai: "DA_ROI",
+    };
+
+    axios.put("http://127.0.0.1:8000/api/nguoi-o-phong", payload, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    .then(res => {
+      if (res.data.status === 1) {
+        alert("Đã cập nhật trạng thái người ở sang Đã rời!");
+        handleShowNguoiO(selectedRoomForNguoiO);
+        loadRooms();
+      } else {
+        alert(res.data.message || "Cập nhật trạng thái thất bại.");
+      }
+    })
+    .catch(err => {
+      console.error(err);
+      alert(err.response?.data?.message || "Đã xảy ra lỗi khi cập nhật trạng thái.");
     });
   };
 
@@ -1327,14 +1369,27 @@ export default function QuanLyPhongTro() {
                           />
                         </div>
                         <div className="mb-2">
-                          <label className="form-label small fw-bold mb-0">Số điện thoại *</label>
+                          <label className="form-label small fw-bold mb-0">Số điện thoại (tùy chọn)</label>
                           <input 
                             type="text" 
                             className="form-control form-control-sm" 
+                            placeholder="Không bắt buộc nếu khách chưa dùng SĐT"
                             value={newTenantSdt} 
                             onChange={e => setNewTenantSdt(e.target.value)} 
-                            required 
                           />
+                        </div>
+                        <div className="mb-2">
+                          <label className="form-label small fw-bold mb-0">Email (tùy chọn)</label>
+                          <input 
+                            type="email" 
+                            className="form-control form-control-sm" 
+                            placeholder="Nhập email để liên kết tài khoản khách (nếu có)"
+                            value={newTenantEmail} 
+                            onChange={e => setNewTenantEmail(e.target.value)} 
+                          />
+                          <small className="text-muted" style={{ fontSize: "10.5px" }}>
+                            Nếu có SĐT hoặc Email khớp tài khoản khách đăng ký, khách có thể đánh giá phòng sau khi rời đi.
+                          </small>
                         </div>
                         <div className="row mb-2">
                           <div className="col-6 text-start">
@@ -1387,7 +1442,7 @@ export default function QuanLyPhongTro() {
                     <thead className="table-light">
                       <tr>
                         <th>Họ tên</th>
-                        <th>Số điện thoại</th>
+                        <th>Liên hệ (SĐT / Email)</th>
                         <th>Giới tính</th>
                         <th>Ngày vào</th>
                         <th>Ngày rời</th>
@@ -1399,7 +1454,10 @@ export default function QuanLyPhongTro() {
                       {nguoiOs.map((tenant) => (
                         <tr key={tenant.id}>
                           <td className="fw-bold">{tenant.ho_ten}</td>
-                          <td>{tenant.so_dien_thoai}</td>
+                          <td>
+                            <div>{tenant.so_dien_thoai || <span className="text-muted small">Chưa có SĐT</span>}</div>
+                            {tenant.email && <small className="text-muted">{tenant.email}</small>}
+                          </td>
                           <td>
                             {tenant.gioi_tinh === "NAM" ? "Nam" : 
                              tenant.gioi_tinh === "NU" ? "Nữ" : "Khác"}
@@ -1415,13 +1473,23 @@ export default function QuanLyPhongTro() {
                           </td>
                           <td className="text-end">
                             {tenant.trang_thai === "DANG_O" && (
-                              <button 
-                                className="btn btn-sm btn-outline-danger py-0 px-2 rounded-pill fw-bold"
-                                style={{ fontSize: "11px" }}
-                                onClick={() => handleDeleteTenant(tenant.id)}
-                              >
-                                Xóa
-                              </button>
+                              <div className="d-inline-flex gap-1">
+                                <button
+                                  className="btn btn-sm btn-outline-warning text-dark py-0 px-2 rounded-pill fw-bold"
+                                  style={{ fontSize: "11px" }}
+                                  onClick={() => handleMarkTenantLeft(tenant)}
+                                  title="Đánh dấu khách đã rời phòng"
+                                >
+                                  Đã rời
+                                </button>
+                                <button 
+                                  className="btn btn-sm btn-outline-danger py-0 px-2 rounded-pill fw-bold"
+                                  style={{ fontSize: "11px" }}
+                                  onClick={() => handleDeleteTenant(tenant.id)}
+                                >
+                                  Xóa
+                                </button>
+                              </div>
                             )}
                           </td>
                         </tr>

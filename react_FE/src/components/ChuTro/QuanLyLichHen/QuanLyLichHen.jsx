@@ -1,15 +1,15 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import axios from "axios";
 import "./QuanLyLichHen.css";
 
 export default function QuanLyLichHen() {
   const [appointments, setAppointments] = useState([]);
-  const [filteredAppointments, setFilteredAppointments] = useState([]);
   const [selectedStatus, setSelectedStatus] = useState("ALL");
   const [searchText, setSearchText] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const token = localStorage.getItem("token");
+  const [loading, setLoading] = useState(() => Boolean(token));
 
   // Load appointments
   const loadAppointments = () => {
@@ -28,11 +28,32 @@ export default function QuanLyLichHen() {
   };
 
   useEffect(() => {
-    loadAppointments();
+    if (!token) return;
+    let mounted = true;
+    axios.get("http://127.0.0.1:8000/api/lich-hen-xem-phong", {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    .then(res => {
+      if (mounted && res.data.status === 1) {
+        setAppointments(res.data.data);
+      }
+    })
+    .catch(err => console.error("Lỗi lấy danh sách lịch hẹn của chủ trọ:", err))
+    .finally(() => {
+      if (mounted) setLoading(false);
+    });
+    return () => {
+      mounted = false;
+    };
   }, [token]);
 
-  // Filter and search logic
   useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Filter and search logic
+  const filteredAppointments = useMemo(() => {
     let result = [...appointments];
 
     if (selectedStatus !== "ALL") {
@@ -41,19 +62,25 @@ export default function QuanLyLichHen() {
 
     if (searchText.trim() !== "") {
       const search = searchText.toLowerCase();
-      result = result.filter(item => 
+      result = result.filter(item =>
         (item.khach_hang?.ho_ten && item.khach_hang.ho_ten.toLowerCase().includes(search)) ||
         (item.khach_hang?.so_dien_thoai && item.khach_hang.so_dien_thoai.includes(search)) ||
         (item.tin_dang?.tieu_de && item.tin_dang.tieu_de.toLowerCase().includes(search))
       );
     }
 
-    setFilteredAppointments(result);
+    return result;
   }, [appointments, selectedStatus, searchText]);
 
   // Update appointment status
   const handleUpdateStatus = async (id, status, reason = "") => {
-    const actionText = status === "DA_CHAP_NHAN" ? "duyệt" : "từ chối";
+    const actionMap = {
+      DA_CHAP_NHAN: "duyệt",
+      TU_CHOI: "từ chối",
+      DA_HOAN_THANH: "xác nhận khách đã đến xem",
+      KHONG_DEN: "đánh dấu khách không đến hẹn",
+    };
+    const actionText = actionMap[status] || "cập nhật";
     if (!window.confirm(`Bạn có chắc chắn muốn ${actionText} lịch hẹn này không?`)) return;
 
     try {
@@ -78,7 +105,7 @@ export default function QuanLyLichHen() {
       }
     } catch (err) {
       console.error(err);
-      alert("Đã xảy ra lỗi khi cập nhật trạng thái lịch hẹn.");
+      alert(err.response?.data?.message || "Đã xảy ra lỗi khi cập nhật trạng thái lịch hẹn.");
     }
   };
 
@@ -102,10 +129,11 @@ export default function QuanLyLichHen() {
               <select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)}>
                 <option value="ALL">Tất cả trạng thái</option>
                 <option value="CHO_XAC_NHAN">Chờ xác nhận</option>
-                <option value="DA_CHAP_NHAN">Đã duyệt (Chấp nhận)</option>
+                <option value="DA_CHAP_NHAN">Đã duyệt (Chờ xem)</option>
+                <option value="DA_HOAN_THANH">Đã đến xem</option>
+                <option value="KHONG_DEN">Khách không đến</option>
                 <option value="TU_CHOI">Từ chối</option>
                 <option value="DA_HUY">Đã hủy</option>
-                <option value="DA_HOAN_THANH">Hoàn thành</option>
               </select>
             </div>
           </div>
@@ -153,6 +181,7 @@ export default function QuanLyLichHen() {
 
               const thoiGian = new Date(item.thoi_gian_hen);
               const formattedTime = thoiGian.toLocaleTimeString("vi-VN", { hour: '2-digit', minute: '2-digit' }) + " - " + thoiGian.toLocaleDateString("vi-VN");
+              const isTimeReached = nowMs >= thoiGian.getTime();
 
               return (
                 <div key={item.id} className="item-card mb-3">
@@ -204,7 +233,10 @@ export default function QuanLyLichHen() {
                         <span className="status-pill pill-secondary">Đã hủy</span>
                       )}
                       {item.trang_thai === "DA_HOAN_THANH" && (
-                        <span className="status-pill pill-info">Hoàn thành</span>
+                        <span className="status-pill pill-info">Đã đến xem</span>
+                      )}
+                      {item.trang_thai === "KHONG_DEN" && (
+                        <span className="status-pill pill-danger">Khách không đến</span>
                       )}
                     </div>
 
@@ -233,6 +265,37 @@ export default function QuanLyLichHen() {
                             <i className="fa-solid fa-xmark"></i> Từ chối
                           </button>
                         </>
+                      )}
+
+                      {item.trang_thai === "DA_CHAP_NHAN" && (
+                        <div className="d-flex flex-column align-items-end gap-1">
+                          <div className="d-flex flex-wrap gap-2">
+                            <button
+                              onClick={() => handleUpdateStatus(item.id, "DA_HOAN_THANH")}
+                              className="btn-action btn-approve"
+                              disabled={!isTimeReached}
+                              style={!isTimeReached ? { opacity: 0.55, cursor: "not-allowed" } : undefined}
+                              title={isTimeReached ? "Xác nhận khách đã đến xem phòng" : "Chỉ xác nhận được khi đã tới giờ hẹn"}
+                            >
+                              <i className="fa-solid fa-user-check"></i> Đã đến xem
+                            </button>
+
+                            <button
+                              onClick={() => handleUpdateStatus(item.id, "KHONG_DEN")}
+                              className="btn-action btn-reject"
+                              disabled={!isTimeReached}
+                              style={!isTimeReached ? { opacity: 0.55, cursor: "not-allowed" } : undefined}
+                              title={isTimeReached ? "Đánh dấu khách không tới xem" : "Chỉ xác nhận được khi đã tới giờ hẹn"}
+                            >
+                              <i className="fa-solid fa-user-xmark"></i> Khách không đến
+                            </button>
+                          </div>
+                          {!isTimeReached && (
+                            <small className="text-muted" style={{ fontSize: "11px" }}>
+                              Mở xác nhận sau giờ hẹn ({formattedTime})
+                            </small>
+                          )}
+                        </div>
                       )}
                     </div>
 

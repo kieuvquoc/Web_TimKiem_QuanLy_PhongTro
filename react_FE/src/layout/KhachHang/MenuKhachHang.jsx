@@ -29,6 +29,19 @@ export default function Menu() {
           <i className="fa-solid fa-star me-2"></i>Đánh giá của tôi
         </NavLink>
       </li>
+      <li>
+        <NavLink 
+          to="/bao-cao-vi-pham" 
+          className={({ isActive }) => `text-decoration-none fw-semibold py-2 px-1 ${isActive ? 'text-primary' : 'text-secondary'}`}
+          style={({ isActive }) => ({
+            display: 'inline-block',
+            transition: 'all 0.2s ease',
+            borderBottom: isActive ? '2px solid #2563eb' : '2px solid transparent'
+          })}
+        >
+          <i className="fa-solid fa-flag me-2 text-danger"></i>Báo cáo vi phạm
+        </NavLink>
+      </li>
     </ul>
   );
 }

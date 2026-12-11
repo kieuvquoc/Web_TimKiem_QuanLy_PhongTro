@@ -14,6 +14,7 @@ class BaoCaoViPham extends Model
     protected $fillable = [
         'nguoi_bao_cao_id',
         'tin_dang_id',
+        'lich_hen_id',
         'ly_do',
         'mo_ta',
         'trang_thai',
@@ -47,6 +48,14 @@ class BaoCaoViPham extends Model
     public function tinDang(): BelongsTo
     {
         return $this->belongsTo(TinDang::class, 'tin_dang_id', 'id');
+    }
+
+    /**
+     * @return BelongsTo<LichHenXemPhong, $this>
+     */
+    public function lichHen(): BelongsTo
+    {
+        return $this->belongsTo(LichHenXemPhong::class, 'lich_hen_id', 'id');
     }
 
     /**

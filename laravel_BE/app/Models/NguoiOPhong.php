@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -16,6 +17,7 @@ class NguoiOPhong extends Model
         'khach_hang_id',
         'ho_ten',
         'so_dien_thoai',
+        'email',
         'gioi_tinh',
         'ngay_vao',
         'ngay_roi',
@@ -33,6 +35,36 @@ class NguoiOPhong extends Model
             'tao_luc' => 'datetime',
             'cap_nhat_luc' => 'datetime',
         ];
+    }
+
+    /**
+     * Match tenant records linked to the customer directly or via unlinked phone/email.
+     *
+     * @param  Builder<NguoiOPhong>  $query
+     * @return Builder<NguoiOPhong>
+     */
+    public function scopeForCustomer(Builder $query, User $user): Builder
+    {
+        $phone = trim((string) $user->so_dien_thoai);
+        $email = strtolower(trim((string) $user->email));
+
+        return $query->where(function (Builder $q) use ($user, $phone, $email) {
+            $q->where('khach_hang_id', $user->id);
+
+            if ($phone !== '' || $email !== '') {
+                $q->orWhere(function (Builder $sub) use ($phone, $email) {
+                    $sub->whereNull('khach_hang_id')
+                        ->where(function (Builder $contact) use ($phone, $email) {
+                            if ($phone !== '') {
+                                $contact->orWhere('so_dien_thoai', $phone);
+                            }
+                            if ($email !== '') {
+                                $contact->orWhereRaw('LOWER(email) = ?', [$email]);
+                            }
+                        });
+                });
+            }
+        });
     }
 
     /**

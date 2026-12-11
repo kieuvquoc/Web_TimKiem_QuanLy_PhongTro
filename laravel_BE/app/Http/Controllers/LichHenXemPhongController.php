@@ -25,7 +25,7 @@ class LichHenXemPhongController
             ], 401);
         }
 
-        $query = LichHenXemPhong::with(['khachHang', 'chuTro', 'tinDang', 'phongTro']);
+        $query = LichHenXemPhong::with(['khachHang', 'chuTro', 'tinDang', 'phongTro', 'baoCaoViPham']);
 
         if ($user->vai_tro === 'ADMIN') {
             // Admin sees all
@@ -114,6 +114,48 @@ class LichHenXemPhongController
                 'status' => 0,
                 'message' => 'Khách hàng chỉ có quyền chuyển trạng thái sang DA_HUY',
             ], 403);
+        }
+
+        $finalStatuses = ['TU_CHOI', 'DA_HUY', 'DA_HOAN_THANH', 'KHONG_DEN'];
+        if (in_array($lichHen->trang_thai, $finalStatuses, true)) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Lịch hẹn này đã kết thúc, không thể thay đổi trạng thái',
+            ], 400);
+        }
+
+        if ($user->vai_tro === 'CHU_TRO') {
+            if ($lichHen->trang_thai === 'CHO_XAC_NHAN' && ! in_array($request->trang_thai, ['DA_CHAP_NHAN', 'TU_CHOI'], true)) {
+                return response()->json([
+                    'status' => 0,
+                    'message' => 'Lịch hẹn đang chờ xác nhận chỉ có thể duyệt hoặc từ chối',
+                ], 400);
+            }
+
+            if ($lichHen->trang_thai === 'DA_CHAP_NHAN') {
+                if (! in_array($request->trang_thai, ['DA_HOAN_THANH', 'KHONG_DEN'], true)) {
+                    return response()->json([
+                        'status' => 0,
+                        'message' => 'Lịch hẹn đã duyệt chỉ có thể chuyển sang đã đến xem hoặc khách không đến',
+                    ], 400);
+                }
+
+                if ($lichHen->thoi_gian_hen && now()->lt($lichHen->thoi_gian_hen)) {
+                    return response()->json([
+                        'status' => 0,
+                        'message' => 'Chưa tới thời gian hẹn, không thể xác nhận kết quả xem phòng trước giờ hẹn',
+                    ], 400);
+                }
+            }
+        }
+
+        if ($user->vai_tro === 'KHACH_HANG') {
+            if ($lichHen->trang_thai === 'DA_CHAP_NHAN' && $lichHen->thoi_gian_hen && now()->gte($lichHen->thoi_gian_hen)) {
+                return response()->json([
+                    'status' => 0,
+                    'message' => 'Đã tới hoặc qua thời gian hẹn, bạn không thể tự hủy lịch hẹn này',
+                ], 400);
+            }
         }
 
         $lichHen->trang_thai = $request->trang_thai;

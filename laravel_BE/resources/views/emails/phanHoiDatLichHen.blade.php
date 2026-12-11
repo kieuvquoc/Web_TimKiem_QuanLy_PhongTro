@@ -40,6 +40,10 @@
                                             Bị từ chối
                                         @elseif($lichHen->trang_thai === 'DA_HUY')
                                             Đã hủy
+                                        @elseif($lichHen->trang_thai === 'DA_HOAN_THANH')
+                                            Đã đến xem (Hoàn thành)
+                                        @elseif($lichHen->trang_thai === 'KHONG_DEN')
+                                            Khách không đến hẹn
                                         @else
                                             {{ $lichHen->trang_thai }}
                                         @endif

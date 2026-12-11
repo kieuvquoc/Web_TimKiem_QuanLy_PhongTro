@@ -174,8 +174,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::prefix('nha-tro')->group(function () {
         Route::get('/', [NhaTroController::class, 'index']);
+        Route::get('/trash', [NhaTroController::class, 'trash']);
         Route::post('/', [NhaTroController::class, 'create']);
         Route::put('/', [NhaTroController::class, 'update']);
+        Route::post('/{id}/restore', [NhaTroController::class, 'restore']);
+        Route::delete('/{id}/force', [NhaTroController::class, 'forceDelete']);
         Route::delete('/{id}', [NhaTroController::class, 'delete']);
     });
 
@@ -187,9 +190,12 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::prefix('phong-tro')->group(function () {
         Route::get('/', [PhongTroController::class, 'index']);
+        Route::get('/trash', [PhongTroController::class, 'trash']);
         Route::get('/{id}', [PhongTroController::class, 'show']);
         Route::post('/', [PhongTroController::class, 'create']);
         Route::put('/', [PhongTroController::class, 'update']);
+        Route::post('/{id}/restore', [PhongTroController::class, 'restore']);
+        Route::delete('/{id}/force', [PhongTroController::class, 'forceDelete']);
         Route::delete('/{id}', [PhongTroController::class, 'delete']);
     });
 

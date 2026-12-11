@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./QuanLyPhongTro.css";
@@ -16,6 +16,11 @@ export default function QuanLyPhongTro() {
   const [showAddNhaTroModal, setShowAddNhaTroModal] = useState(false);
   const [showAddPhongTroModal, setShowAddPhongTroModal] = useState(false);
   const [showNguoiOModal, setShowNguoiOModal] = useState(false);
+  const [showTrashModal, setShowTrashModal] = useState(false);
+  const [trashTab, setTrashTab] = useState("rooms");
+  const [trashedRooms, setTrashedRooms] = useState([]);
+  const [trashedHouses, setTrashedHouses] = useState([]);
+  const [loadingTrash, setLoadingTrash] = useState(false);
 
   // Modal "Người ở" data
   const [selectedRoomForNguoiO, setSelectedRoomForNguoiO] = useState(null);
@@ -105,9 +110,48 @@ export default function QuanLyPhongTro() {
     .catch(err => console.error("Lỗi lấy danh sách nhà trọ:", err));
   };
 
+  const fetchTrashData = async () => {
+    if (!token) return;
+    try {
+      const [roomsRes, housesRes] = await Promise.all([
+        axios.get("http://127.0.0.1:8000/api/phong-tro/trash", {
+          headers: { Authorization: `Bearer ${token}` }
+        }),
+        axios.get("http://127.0.0.1:8000/api/nha-tro/trash", {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+      ]);
+      if (roomsRes.data.status === 1) setTrashedRooms(roomsRes.data.data || []);
+      if (housesRes.data.status === 1) setTrashedHouses(housesRes.data.data || []);
+    } catch (err) {
+      console.error("Lỗi tải thùng rác:", err);
+    }
+  };
+
+  const loadTrash = async () => {
+    if (!token) return;
+    setLoadingTrash(true);
+    await fetchTrashData();
+    setLoadingTrash(false);
+  };
+
   // Load houses on mount
   useEffect(() => {
     loadHouses();
+    if (!token) return;
+    Promise.all([
+      axios.get("http://127.0.0.1:8000/api/phong-tro/trash", {
+        headers: { Authorization: `Bearer ${token}` }
+      }),
+      axios.get("http://127.0.0.1:8000/api/nha-tro/trash", {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+    ])
+    .then(([roomsRes, housesRes]) => {
+      if (roomsRes.data.status === 1) setTrashedRooms(roomsRes.data.data || []);
+      if (housesRes.data.status === 1) setTrashedHouses(housesRes.data.data || []);
+    })
+    .catch(err => console.error("Lỗi tải thùng rác:", err));
   }, [token]);
 
   // Load provinces and utilities on mount
@@ -290,16 +334,109 @@ export default function QuanLyPhongTro() {
     .catch(err => console.error("Lỗi lấy lịch hẹn:", err));
   };
 
-  // Delete Room from warehouse
+  // Soft delete selected house
+  const handleDeleteHouse = () => {
+    if (!selectedNhaTroId) return;
+    if (!window.confirm("Bạn có muốn chuyển nhà trọ này vào thùng rác? (Các phòng bên trong cần được xóa trước)")) return;
+    axios.delete(`http://127.0.0.1:8000/api/nha-tro/${selectedNhaTroId}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    .then(res => {
+      if (res.data.status === 1) {
+        alert(res.data.message || "Đã chuyển nhà trọ vào thùng rác!");
+        setSelectedNhaTroId("");
+        setRooms([]);
+        loadHouses();
+        loadTrash();
+      } else {
+        alert(res.data.message || "Xóa nhà trọ thất bại.");
+      }
+    })
+    .catch(err => {
+      console.error(err);
+      alert(err.response?.data?.message || "Đã xảy ra lỗi khi xóa nhà trọ.");
+    });
+  };
+
+  const handleRestoreRoom = async (id) => {
+    try {
+      const res = await axios.post(`http://127.0.0.1:8000/api/phong-tro/${id}/restore`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.status === 1) {
+        alert(res.data.message || "Khôi phục phòng trọ thành công!");
+        loadRooms();
+        loadTrash();
+      } else {
+        alert(res.data.message || "Khôi phục thất bại.");
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || "Đã xảy ra lỗi khi khôi phục phòng trọ.");
+    }
+  };
+
+  const handleForceDeleteRoom = async (id) => {
+    if (!window.confirm("Bạn có chắc chắn muốn XÓA VĨNH VIỄN phòng trọ này? Hành động này không thể hoàn tác!")) return;
+    try {
+      const res = await axios.delete(`http://127.0.0.1:8000/api/phong-tro/${id}/force`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.status === 1) {
+        alert(res.data.message || "Đã xóa vĩnh viễn phòng trọ!");
+        loadTrash();
+      } else {
+        alert(res.data.message || "Xóa vĩnh viễn thất bại.");
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || "Không thể xóa vĩnh viễn phòng trọ này.");
+    }
+  };
+
+  const handleRestoreHouse = async (id) => {
+    try {
+      const res = await axios.post(`http://127.0.0.1:8000/api/nha-tro/${id}/restore`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.status === 1) {
+        alert(res.data.message || "Khôi phục nhà trọ thành công!");
+        loadHouses(id);
+        loadTrash();
+      } else {
+        alert(res.data.message || "Khôi phục thất bại.");
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || "Đã xảy ra lỗi khi khôi phục nhà trọ.");
+    }
+  };
+
+  const handleForceDeleteHouse = async (id) => {
+    if (!window.confirm("Bạn có chắc chắn muốn XÓA VĨNH VIỄN nhà trọ này? Hành động này không thể hoàn tác!")) return;
+    try {
+      const res = await axios.delete(`http://127.0.0.1:8000/api/nha-tro/${id}/force`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.status === 1) {
+        alert(res.data.message || "Đã xóa vĩnh viễn nhà trọ!");
+        loadTrash();
+      } else {
+        alert(res.data.message || "Xóa vĩnh viễn thất bại.");
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || "Không thể xóa vĩnh viễn nhà trọ này.");
+    }
+  };
+
+  // Delete Room from warehouse (Soft delete -> Trash)
   const handleDeleteRoom = (id) => {
-    if (!window.confirm("Bạn có chắc chắn muốn xóa phòng trọ này khỏi kho?")) return;
+    if (!window.confirm("Bạn có chắc chắn muốn chuyển phòng trọ này vào thùng rác?")) return;
     axios.delete(`http://127.0.0.1:8000/api/phong-tro/${id}`, {
       headers: { Authorization: `Bearer ${token}` }
     })
     .then(res => {
       if (res.data.status === 1) {
-        alert("Xóa phòng trọ thành công!");
+        alert(res.data.message || "Đã chuyển phòng trọ vào thùng rác!");
         loadRooms();
+        loadTrash();
       } else {
         alert(res.data.message || "Xóa phòng trọ thất bại.");
       }
@@ -534,6 +671,17 @@ export default function QuanLyPhongTro() {
                   </option>
                 ))}
               </select>
+              {selectedNhaTroId && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-danger"
+                  style={{ borderRadius: "8px" }}
+                  title="Chuyển nhà trọ này vào thùng rác"
+                  onClick={handleDeleteHouse}
+                >
+                  <i className="fa-solid fa-trash-can"></i>
+                </button>
+              )}
             </div>
             
             <button 
@@ -553,6 +701,22 @@ export default function QuanLyPhongTro() {
             >
               <i className="fa-solid fa-house-medical"></i>
               Thêm phòng trọ
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-danger d-flex align-items-center gap-2 px-3 py-2 fw-semibold position-relative"
+              style={{ borderRadius: "8px" }}
+              onClick={() => { loadTrash(); setShowTrashModal(true); }}
+              title="Xem các phòng trọ và nhà trọ đã xóa mềm"
+            >
+              <i className="fa-solid fa-trash-can"></i>
+              Thùng rác
+              {(trashedRooms.length + trashedHouses.length) > 0 && (
+                <span className="badge bg-danger rounded-pill">
+                  {trashedRooms.length + trashedHouses.length}
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -1269,6 +1433,138 @@ export default function QuanLyPhongTro() {
             </div>
             <div className="custom-modal-footer">
               <button type="button" className="btn btn-secondary" onClick={() => setShowNguoiOModal(false)}>Đóng</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL THÙNG RÁC (PHÒNG TRỌ & NHÀ TRỌ ĐÃ XÓA MỀM) */}
+      {showTrashModal && (
+        <div className="custom-modal-overlay">
+          <div className="custom-modal-box modal-lg">
+            <div className="custom-modal-header">
+              <h5>
+                <i className="fa-solid fa-trash-can text-danger me-2"></i>
+                Thùng Rác (Đã Xóa Mềm)
+              </h5>
+              <button className="btn-close-modal" onClick={() => setShowTrashModal(false)}>&times;</button>
+            </div>
+            <div className="custom-modal-body">
+              <div className="d-flex gap-2 mb-3">
+                <button
+                  type="button"
+                  className={`btn btn-sm fw-semibold ${trashTab === "rooms" ? "btn-primary" : "btn-outline-secondary"}`}
+                  onClick={() => setTrashTab("rooms")}
+                >
+                  Phòng trọ đã xóa ({trashedRooms.length})
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm fw-semibold ${trashTab === "houses" ? "btn-primary" : "btn-outline-secondary"}`}
+                  onClick={() => setTrashTab("houses")}
+                >
+                  Nhà trọ đã xóa ({trashedHouses.length})
+                </button>
+              </div>
+
+              {loadingTrash ? (
+                <div className="text-center py-4">
+                  <div className="spinner-border text-primary" role="status">
+                    <span className="visually-hidden">Đang tải...</span>
+                  </div>
+                </div>
+              ) : trashTab === "rooms" ? (
+                trashedRooms.length === 0 ? (
+                  <p className="text-center text-muted py-4 mb-0">Thùng rác phòng trọ đang trống.</p>
+                ) : (
+                  <div className="table-responsive">
+                    <table className="table table-sm table-bordered align-middle mb-0">
+                      <thead className="table-light">
+                        <tr>
+                          <th>Phòng</th>
+                          <th>Nhà trọ</th>
+                          <th>Giá thuê</th>
+                          <th>Ràng buộc</th>
+                          <th className="text-end">Thao tác</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {trashedRooms.map((room) => (
+                          <tr key={room.id}>
+                            <td className="fw-bold">Phòng {room.ten_phong}</td>
+                            <td>{room.nha_tro?.ten_nha_tro || "N/A"}</td>
+                            <td>{Number(room.gia_thue).toLocaleString("vi-VN")} đ</td>
+                            <td>
+                              {room.tin_dang_id ? (
+                                <span className="badge bg-warning text-dark">Đang gắn tin đăng</span>
+                              ) : (
+                                <span className="badge bg-secondary">Không có tin</span>
+                              )}
+                            </td>
+                            <td className="text-end text-nowrap">
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-outline-success me-2"
+                                onClick={() => handleRestoreRoom(room.id)}
+                              >
+                                <i className="fa-solid fa-rotate-left me-1"></i>Khôi phục
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-danger"
+                                onClick={() => handleForceDeleteRoom(room.id)}
+                              >
+                                <i className="fa-solid fa-trash me-1"></i>Xóa vĩnh viễn
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )
+              ) : trashedHouses.length === 0 ? (
+                <p className="text-center text-muted py-4 mb-0">Thùng rác nhà trọ đang trống.</p>
+              ) : (
+                <div className="table-responsive">
+                  <table className="table table-sm table-bordered align-middle mb-0">
+                    <thead className="table-light">
+                      <tr>
+                        <th>Tên nhà trọ</th>
+                        <th>Địa chỉ</th>
+                        <th className="text-end">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {trashedHouses.map((house) => (
+                        <tr key={house.id}>
+                          <td className="fw-bold">{house.ten_nha_tro}</td>
+                          <td>{house.dia_chi_chi_tiet}</td>
+                          <td className="text-end text-nowrap">
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-success me-2"
+                              onClick={() => handleRestoreHouse(house.id)}
+                            >
+                              <i className="fa-solid fa-rotate-left me-1"></i>Khôi phục
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-danger"
+                              onClick={() => handleForceDeleteHouse(house.id)}
+                            >
+                              <i className="fa-solid fa-trash me-1"></i>Xóa vĩnh viễn
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            <div className="custom-modal-footer">
+              <button type="button" className="btn btn-secondary" onClick={() => setShowTrashModal(false)}>Đóng</button>
             </div>
           </div>
         </div>

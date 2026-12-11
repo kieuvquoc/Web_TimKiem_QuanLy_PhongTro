@@ -19,8 +19,8 @@ class AuthController
     {
         $validator = Validator::make($request->all(), [
             'ho_ten' => 'required|string|max:100',
-            'email' => 'required|email|max:100|unique:user,email',
-            'so_dien_thoai' => 'required|string|max:20|unique:user,so_dien_thoai',
+            'email' => 'required|email|max:100',
+            'so_dien_thoai' => 'required|string|max:20',
             'mat_khau' => 'required|string|min:6',
             'vai_tro' => 'required|string|in:KHACH_HANG,CHU_TRO',
             'avatar_url' => 'nullable|string|max:255',
@@ -28,9 +28,7 @@ class AuthController
             'ho_ten.required' => 'Họ tên không được để trống',
             'email.required' => 'Email không được để trống',
             'email.email' => 'Email không hợp lệ',
-            'email.unique' => 'Email này đã được sử dụng',
             'so_dien_thoai.required' => 'Số điện thoại không được để trống',
-            'so_dien_thoai.unique' => 'Số điện thoại này đã được sử dụng',
             'mat_khau.required' => 'Mật khẩu không được để trống',
             'mat_khau.min' => 'Mật khẩu phải có tối thiểu 6 ký tự',
             'vai_tro.required' => 'Vai trò không được để trống',
@@ -45,7 +43,35 @@ class AuthController
             ], 422);
         }
 
-        $user = User::create([
+        $existingUser = User::where('email', $request->email)->first();
+        $isUnverifiedRegister = $existingUser
+            && $existingUser->trang_thai === 'CHO_XAC_THUC'
+            && EmailOtp::where('user_id', $existingUser->id)
+                ->where('muc_dich', 'DANG_KY')
+                ->whereNull('da_dung_luc')
+                ->exists();
+
+        if ($existingUser && ! $isUnverifiedRegister) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Lỗi xác thực dữ liệu',
+                'errors' => ['email' => ['Email này đã được sử dụng']],
+            ], 422);
+        }
+
+        $phoneExists = User::where('so_dien_thoai', $request->so_dien_thoai)
+            ->when($isUnverifiedRegister, fn ($q) => $q->where('id', '!=', $existingUser->id))
+            ->exists();
+
+        if ($phoneExists) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Lỗi xác thực dữ liệu',
+                'errors' => ['so_dien_thoai' => ['Số điện thoại này đã được sử dụng']],
+            ], 422);
+        }
+
+        $userAttributes = [
             'ho_ten' => $request->ho_ten,
             'email' => $request->email,
             'so_dien_thoai' => $request->so_dien_thoai,
@@ -53,18 +79,33 @@ class AuthController
             'avatar_url' => $request->avatar_url,
             'vai_tro' => $request->vai_tro,
             'so_du' => 0,
-            'trang_thai' => $request->vai_tro === 'CHU_TRO' ? 'CHO_XAC_THUC' : 'HOAT_DONG',
-        ]);
+            'trang_thai' => 'CHO_XAC_THUC',
+        ];
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        if ($isUnverifiedRegister) {
+            $existingUser->update($userAttributes);
+            $user = $existingUser;
+        } else {
+            $user = User::create($userAttributes);
+        }
 
-        return response()->json([
+        $devOtp = EmailOtpController::issueOtpForUser($user, 'DANG_KY', (string) $request->ip());
+
+        $response = [
             'status' => 1,
-            'message' => 'Đăng ký tài khoản thành công',
-            'access_token' => $token,
-            'token_type' => 'Bearer',
-            'data' => $user,
-        ], 201);
+            'message' => $devOtp
+                ? 'Gửi mail thất bại nhưng mã đã được lưu: '.$devOtp.' (Chỉ dùng cho môi trường Test/Dev)'
+                : 'Đăng ký thành công! Mã xác nhận đã được gửi đến email của bạn.',
+            'data' => [
+                'email' => $user->email,
+            ],
+        ];
+
+        if ($devOtp) {
+            $response['otp_code_dev'] = $devOtp;
+        }
+
+        return response()->json($response, $isUnverifiedRegister ? 200 : 201);
     }
 
     public function login(Request $request): JsonResponse
@@ -108,6 +149,18 @@ class AuthController
             return response()->json([
                 'status' => 0,
                 'message' => 'Tài khoản này đã bị xóa khỏi hệ thống',
+            ], 403);
+        }
+
+        $hasUnverifiedRegisterOtp = EmailOtp::where('user_id', $user->id)
+            ->where('muc_dich', 'DANG_KY')
+            ->whereNull('da_dung_luc')
+            ->exists();
+
+        if ($hasUnverifiedRegisterOtp) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Tài khoản chưa được xác thực email. Vui lòng kiểm tra email và xác nhận mã OTP.',
             ], 403);
         }
 

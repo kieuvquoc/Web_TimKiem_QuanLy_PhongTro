@@ -7,6 +7,7 @@ import ContentKhachHang from '../layout/KhachHang/ContentKhachHang';
 
 import DangNhap from '../components/DangNhap/DangNhap';
 import DangKy from '../components/KhachHang/DangKy/DangKy';
+import XacThucEmail from '../components/KhachHang/DangKy/XacThucEmail';
 import QuenMatKhau from '../components/Quen_DatLai_MatKhau/QuenMatKhau';
 import DatLaiMatKhau from '../components/Quen_DatLai_MatKhau/DatLaiMatKhau';
 import XacThucChuTro from '../components/XacThuc/XacThuc';
@@ -86,6 +87,7 @@ function AppRouter() {
 
             <Route path="/dang-nhap" element={<DangNhap />} />
             <Route path="/dang-ky" element={<DangKy />} />
+            <Route path="/xac-thuc-email" element={<XacThucEmail />} />
             <Route path="/quen-mat-khau" element={<QuenMatKhau />} />
             <Route path="/dat-lai-mat-khau" element={<DatLaiMatKhau />} />
             <Route path="/xac-thuc-chu-tro" element={<XacThucChuTro />} />

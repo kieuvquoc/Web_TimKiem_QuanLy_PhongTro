@@ -4,10 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\EmailOtpSendOtpRequest;
 use App\Http\Requests\EmailOtpVerifyOtpRequest;
+use App\Mail\SendMailQuenMK;
+use App\Mail\SendMailXacThucEmail;
 use App\Models\EmailOtp;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class EmailOtpController
 {
@@ -15,31 +19,35 @@ class EmailOtpController
     {
         $user = User::where('email', $request->email)->first();
 
-        // Tạo mã OTP ngẫu nhiên 6 chữ số
-        $otpCode = (string) mt_rand(100000, 999999);
+        if ($request->muc_dich === 'DANG_KY') {
+            $isPendingEmailVerification = $user->trang_thai === 'CHO_XAC_THUC'
+                && EmailOtp::where('user_id', $user->id)
+                    ->where('muc_dich', 'DANG_KY')
+                    ->whereNull('da_dung_luc')
+                    ->exists();
 
-        // Hủy bỏ các OTP cũ chưa sử dụng của mục đích này
-        EmailOtp::where('user_id', $user->id)
-            ->where('muc_dich', $request->muc_dich)
-            ->whereNull('da_dung_luc')
-            ->update(['het_han_luc' => now()]);
+            if (! $isPendingEmailVerification) {
+                return response()->json([
+                    'status' => 0,
+                    'message' => 'Email này đã được xác thực trước đó.',
+                ], 400);
+            }
+        }
 
-        // Tạo bản ghi OTP mới
-        EmailOtp::create([
-            'user_id' => $user->id,
-            'ma_xac_nhan_hash' => Hash::make($otpCode),
-            'muc_dich' => $request->muc_dich,
-            'ip_tao' => $request->ip(),
-            'het_han_luc' => now()->addMinutes(10),
-            'so_lan_nhap_sai' => 0,
-        ]);
+        $devOtp = self::issueOtpForUser($user, $request->muc_dich, (string) $request->ip());
 
-        // Trả về OTP trong response cho mục đích dev/test
-        return response()->json([
+        $response = [
             'status' => 1,
-            'message' => 'Gửi mã OTP thành công (Xem trong response dev)',
-            'otp_code_dev' => $otpCode, // Thuận tiện cho việc test API
-        ], 200);
+            'message' => $devOtp
+                ? 'Gửi mail thất bại nhưng mã đã được lưu: '.$devOtp.' (Chỉ dùng cho môi trường Test/Dev)'
+                : 'Mã xác nhận đã được gửi đến email của bạn.',
+        ];
+
+        if ($devOtp) {
+            $response['otp_code_dev'] = $devOtp;
+        }
+
+        return response()->json($response, 200);
     }
 
     public function verifyOtp(EmailOtpVerifyOtpRequest $request): JsonResponse
@@ -80,9 +88,58 @@ class EmailOtpController
             'da_dung_luc' => now(),
         ]);
 
+        if ($request->muc_dich === 'DANG_KY') {
+            $user->trang_thai = $user->vai_tro === 'CHU_TRO' ? 'CHO_XAC_THUC' : 'HOAT_DONG';
+            $user->save();
+        }
+
         return response()->json([
             'status' => 1,
-            'message' => 'Xác nhận mã OTP thành công',
+            'message' => $request->muc_dich === 'DANG_KY'
+                ? 'Xác thực email thành công! Bạn có thể đăng nhập ngay bây giờ.'
+                : 'Xác nhận mã OTP thành công',
         ], 200);
+    }
+
+    /**
+     * Generate, persist, and email a 6-digit OTP for the given user and purpose.
+     * Returns the raw OTP only when mail delivery fails (dev/test fallback).
+     */
+    public static function issueOtpForUser(User $user, string $mucDich, string $ip): ?string
+    {
+        $otpCode = (string) rand(100000, 999999);
+
+        EmailOtp::where('user_id', $user->id)
+            ->where('muc_dich', $mucDich)
+            ->whereNull('da_dung_luc')
+            ->update(['het_han_luc' => now()]);
+
+        EmailOtp::create([
+            'user_id' => $user->id,
+            'ma_xac_nhan_hash' => Hash::make($otpCode),
+            'muc_dich' => $mucDich,
+            'ip_tao' => $ip,
+            'het_han_luc' => now()->addMinutes(15),
+            'so_lan_nhap_sai' => 0,
+        ]);
+
+        $mailData = [
+            'ho_va_ten' => $user->ho_ten,
+            'ma_bi_mat' => $otpCode,
+        ];
+
+        try {
+            $mailable = $mucDich === 'DANG_KY'
+                ? new SendMailXacThucEmail($mailData)
+                : new SendMailQuenMK('emails.quenMatKhau', $mailData);
+
+            Mail::to($user->email)->send($mailable);
+
+            return null;
+        } catch (\Exception $e) {
+            Log::error("Lỗi gửi mail OTP ({$mucDich}): ".$e->getMessage());
+
+            return $otpCode;
+        }
     }
 }

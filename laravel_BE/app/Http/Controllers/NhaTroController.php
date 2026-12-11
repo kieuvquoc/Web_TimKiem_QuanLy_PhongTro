@@ -100,7 +100,7 @@ class NhaTroController
         if ($data->phongTros()->count() > 0) {
             return response()->json([
                 'status' => 0,
-                'message' => 'Không thể xóa nhà trọ này vì vẫn còn phòng trọ bên trong',
+                'message' => 'Không thể xóa nhà trọ này vì vẫn còn phòng trọ đang hoạt động bên trong.',
             ], 400);
         }
 
@@ -108,7 +108,76 @@ class NhaTroController
 
         return response()->json([
             'status' => 1,
-            'message' => 'Xóa nhà trọ thành công',
+            'message' => 'Đã chuyển nhà trọ vào thùng rác',
+        ], 200);
+    }
+
+    public function trash(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $query = NhaTro::onlyTrashed()->with(['tinhThanh', 'quanHuyen', 'phuongXa']);
+        if ($user && $user->vai_tro !== 'ADMIN') {
+            $query->where('chu_tro_id', $user->id);
+        }
+
+        return response()->json([
+            'status' => 1,
+            'data' => $query->get(),
+        ], 200);
+    }
+
+    public function restore(Request $request, string $id): JsonResponse
+    {
+        $user = $request->user();
+        $query = NhaTro::onlyTrashed()->where('id', $id);
+        if ($user->vai_tro !== 'ADMIN') {
+            $query->where('chu_tro_id', $user->id);
+        }
+
+        $data = $query->first();
+        if (! $data) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Không tìm thấy nhà trọ trong thùng rác hoặc không có quyền khôi phục',
+            ], 404);
+        }
+
+        $data->restore();
+
+        return response()->json([
+            'status' => 1,
+            'message' => 'Khôi phục nhà trọ thành công',
+        ], 200);
+    }
+
+    public function forceDelete(Request $request, string $id): JsonResponse
+    {
+        $user = $request->user();
+        $query = NhaTro::onlyTrashed()->where('id', $id);
+        if ($user->vai_tro !== 'ADMIN') {
+            $query->where('chu_tro_id', $user->id);
+        }
+
+        $data = $query->first();
+        if (! $data) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Không tìm thấy nhà trọ trong thùng rác hoặc không có quyền xóa',
+            ], 404);
+        }
+
+        if ($data->phongTros()->withTrashed()->count() > 0) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Không thể xóa vĩnh viễn nhà trọ này vì vẫn còn phòng trọ liên kết (kể cả trong thùng rác).',
+            ], 400);
+        }
+
+        $data->forceDelete();
+
+        return response()->json([
+            'status' => 1,
+            'message' => 'Đã xóa vĩnh viễn nhà trọ',
         ], 200);
     }
 }

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./DangKy.css";
@@ -36,11 +36,11 @@ export default function DangKy() {
       });
 
       if (response.data.status === 1) {
-        setSuccess((response.data.message || "Đăng ký tài khoản thành công!") + " Đang chuyển hướng đến trang đăng nhập...");
+        setSuccess((response.data.message || "Đăng ký thành công! Mã xác nhận đã được gửi đến email của bạn.") + " Đang chuyển sang trang xác thực email...");
 
-        // Redirect to login page after a brief moment
+        // Redirect to email verification page with registered email
         setTimeout(() => {
-          navigate("/dang-nhap");
+          navigate("/xac-thuc-email", { state: { email } });
         }, 1500);
       } else {
         setError(response.data.message || "Đăng ký thất bại.");

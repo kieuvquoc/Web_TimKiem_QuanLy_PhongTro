@@ -5,9 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PhongTro extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'phong_tro';
 
     public $timestamps = false;
@@ -39,6 +42,7 @@ class PhongTro extends Model
             'tien_ich_ids' => 'array',
             'tao_luc' => 'datetime',
             'cap_nhat_luc' => 'datetime',
+            'deleted_at' => 'datetime',
         ];
     }
 

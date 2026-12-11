@@ -119,7 +119,7 @@ class PhongTroController
         if ($phongTro->nguoiOPhongs()->where('trang_thai', 'DANG_O')->count() > 0) {
             return response()->json([
                 'status' => 0,
-                'message' => 'Không thể xóa phòng trọ này vì đang có người thuê',
+                'message' => 'Không thể xóa phòng trọ này vì đang có khách hàng ở trong phòng',
             ], 400);
         }
 
@@ -127,7 +127,114 @@ class PhongTroController
 
         return response()->json([
             'status' => 1,
-            'message' => 'Xóa phòng trọ thành công',
+            'message' => 'Đã chuyển phòng trọ vào thùng rác',
+        ], 200);
+    }
+
+    public function trash(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $query = PhongTro::onlyTrashed()
+            ->with(['nhaTro' => fn ($q) => $q->withTrashed(), 'tinDang']);
+
+        if ($user && $user->vai_tro !== 'ADMIN') {
+            $query->whereHas('nhaTro', fn ($q) => $q->withTrashed()->where('chu_tro_id', $user->id));
+        }
+
+        return response()->json([
+            'status' => 1,
+            'data' => $query->get(),
+        ], 200);
+    }
+
+    public function restore(Request $request, string $id): JsonResponse
+    {
+        $user = $request->user();
+        $phongTro = PhongTro::onlyTrashed()->find($id);
+
+        if (! $phongTro) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Không tìm thấy phòng trọ trong thùng rác',
+            ], 404);
+        }
+
+        $nhaTro = NhaTro::withTrashed()->find($phongTro->nha_tro_id);
+        if (! $nhaTro || ($user->vai_tro !== 'ADMIN' && $nhaTro->chu_tro_id !== $user->id)) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Không có quyền khôi phục phòng trọ này',
+            ], 403);
+        }
+
+        if ($nhaTro->trashed()) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Nhà trọ chứa phòng này đang nằm trong thùng rác. Vui lòng khôi phục nhà trọ trước.',
+            ], 400);
+        }
+
+        $phongTro->restore();
+
+        return response()->json([
+            'status' => 1,
+            'message' => 'Khôi phục phòng trọ thành công',
+        ], 200);
+    }
+
+    public function forceDelete(Request $request, string $id): JsonResponse
+    {
+        $user = $request->user();
+        $phongTro = PhongTro::onlyTrashed()->find($id);
+
+        if (! $phongTro) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Không tìm thấy phòng trọ trong thùng rác',
+            ], 404);
+        }
+
+        $nhaTro = NhaTro::withTrashed()->find($phongTro->nha_tro_id);
+        if (! $nhaTro || ($user->vai_tro !== 'ADMIN' && $nhaTro->chu_tro_id !== $user->id)) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Không có quyền xóa phòng trọ này',
+            ], 403);
+        }
+
+        if ($phongTro->tin_dang_id !== null && $phongTro->tinDang()->exists()) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Không thể xóa vĩnh viễn phòng trọ này vì đang gắn với tin đăng. Vui lòng hủy tin đăng trước.',
+            ], 400);
+        }
+
+        if ($phongTro->nguoiOPhongs()->where('trang_thai', 'DANG_O')->exists()) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Không thể xóa vĩnh viễn phòng trọ này vì đang có khách hàng ở trong phòng.',
+            ], 400);
+        }
+
+        if ($phongTro->nguoiOPhongs()->exists()) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Không thể xóa vĩnh viễn phòng trọ này vì đã có dữ liệu lịch sử khách hàng ở phòng.',
+            ], 400);
+        }
+
+        if ($phongTro->lichHens()->exists()) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Không thể xóa vĩnh viễn phòng trọ này vì đã có khách hàng đặt lịch hẹn xem phòng.',
+            ], 400);
+        }
+
+        $phongTro->forceDelete();
+
+        return response()->json([
+            'status' => 1,
+            'message' => 'Đã xóa vĩnh viễn phòng trọ',
         ], 200);
     }
 

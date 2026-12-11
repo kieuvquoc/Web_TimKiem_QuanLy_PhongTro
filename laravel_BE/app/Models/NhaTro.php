@@ -5,9 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class NhaTro extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'nha_tro';
 
     public $timestamps = false;
@@ -33,6 +36,7 @@ class NhaTro extends Model
             'kinh_do' => 'decimal:7',
             'tao_luc' => 'datetime',
             'cap_nhat_luc' => 'datetime',
+            'deleted_at' => 'datetime',
         ];
     }
 

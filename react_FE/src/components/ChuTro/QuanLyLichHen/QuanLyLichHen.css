@@ -203,6 +203,26 @@
   color: #92400e;
 }
 
+.pill-success {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.pill-danger {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.pill-secondary {
+  background-color: #e2e8f0;
+  color: #475569;
+}
+
+.pill-info {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
 /* 3. KHỐI NÚT THAO TÁC MỚI THÊM */
 .card-actions {
   display: flex;

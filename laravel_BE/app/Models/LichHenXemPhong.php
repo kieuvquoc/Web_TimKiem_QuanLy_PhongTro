@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class LichHenXemPhong extends Model
 {
@@ -64,5 +65,13 @@ class LichHenXemPhong extends Model
     public function phongTro(): BelongsTo
     {
         return $this->belongsTo(PhongTro::class, 'phong_tro_id', 'id');
+    }
+
+    /**
+     * @return HasOne<BaoCaoViPham, $this>
+     */
+    public function baoCaoViPham(): HasOne
+    {
+        return $this->hasOne(BaoCaoViPham::class, 'lich_hen_id', 'id');
     }
 }

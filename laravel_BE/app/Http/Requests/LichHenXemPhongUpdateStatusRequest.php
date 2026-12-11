@@ -15,7 +15,7 @@ class LichHenXemPhongUpdateStatusRequest extends FormRequest
     {
         return [
             'id' => 'required|integer|exists:lich_hen_xem_phong,id',
-            'trang_thai' => 'required|in:DA_CHAP_NHAN,TU_CHOI,DA_HUY,DA_HOAN_THANH',
+            'trang_thai' => 'required|in:DA_CHAP_NHAN,TU_CHOI,DA_HUY,DA_HOAN_THANH,KHONG_DEN',
             'ly_do_tu_choi' => 'required_if:trang_thai,TU_CHOI|nullable|string',
         ];
     }

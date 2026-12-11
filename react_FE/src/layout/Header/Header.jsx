@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import "./Header.css";
 import { Link, useNavigate } from 'react-router-dom';
 import MenuKhachHang from '../KhachHang/MenuKhachHang';
@@ -92,15 +92,17 @@ export default function Header() {
                         </Link>
                     </li>
                     
-                    {/* Báo Cáo Vi Phạm */}
-                    <li className="nav-item">
-                        <Link to="/bao-cao-vi-pham" className="nav-link text-dark px-4 py-2 rounded-3 hover-effect">
-                        <div className="d-flex align-items-center gap-2">
-                            <i className="bx bx-flag fs-5 lead text-danger" style={{ textColor: '#0D2E94'}}></i>
-                            <h6 className="fw-bold mb-0">Báo Cáo Vi Phạm</h6>
-                        </div>
-                        </Link>
-                    </li>
+                    {/* Báo Cáo Vi Phạm - Chỉ hiển thị cho Khách Hàng */}
+                    {token && role === 'KHACH_HANG' && (
+                        <li className="nav-item">
+                            <Link to="/bao-cao-vi-pham" className="nav-link text-dark px-4 py-2 rounded-3 hover-effect">
+                            <div className="d-flex align-items-center gap-2">
+                                <i className="bx bx-flag fs-5 lead text-danger" style={{ textColor: '#0D2E94'}}></i>
+                                <h6 className="fw-bold mb-0">Báo Cáo Vi Phạm</h6>
+                            </div>
+                            </Link>
+                        </li>
+                    )}
     
                     </ul>
                     <div className="ms-auto d-flex align-items-center gap-3">

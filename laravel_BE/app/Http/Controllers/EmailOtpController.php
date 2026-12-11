@@ -7,6 +7,7 @@ use App\Http\Requests\EmailOtpVerifyOtpRequest;
 use App\Mail\SendMailQuenMK;
 use App\Mail\SendMailXacThucEmail;
 use App\Models\EmailOtp;
+use App\Models\NguoiOPhong;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
@@ -91,6 +92,22 @@ class EmailOtpController
         if ($request->muc_dich === 'DANG_KY') {
             $user->trang_thai = $user->vai_tro === 'CHU_TRO' ? 'CHO_XAC_THUC' : 'HOAT_DONG';
             $user->save();
+
+            // Tự động liên kết các bản ghi người ở phòng trước đó khớp SĐT hoặc Email của tài khoản mới xác thực
+            $phone = trim((string) $user->so_dien_thoai);
+            $email = strtolower(trim((string) $user->email));
+            if ($phone !== '' || $email !== '') {
+                NguoiOPhong::whereNull('khach_hang_id')
+                    ->where(function ($query) use ($phone, $email) {
+                        if ($phone !== '') {
+                            $query->orWhere('so_dien_thoai', $phone);
+                        }
+                        if ($email !== '') {
+                            $query->orWhereRaw('LOWER(email) = ?', [$email]);
+                        }
+                    })
+                    ->update(['khach_hang_id' => $user->id]);
+            }
         }
 
         return response()->json([

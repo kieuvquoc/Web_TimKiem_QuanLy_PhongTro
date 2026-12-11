@@ -133,6 +133,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:ADMIN'])->group(functi
 Route::middleware('auth:sanctum')->group(function () {
 
     Route::prefix('bao-cao-vi-pham')->group(function () {
+        Route::get('/my-reports', [BaoCaoViPhamController::class, 'myReports']);
         Route::post('/', [BaoCaoViPhamController::class, 'create']);
     });
 

@@ -17,6 +17,7 @@ class BaoCaoViPhamUpdateStatusRequest extends FormRequest
             'id' => 'required|integer|exists:bao_cao_vi_pham,id',
             'trang_thai' => 'required|in:DA_XU_LY,TU_CHOI',
             'ghi_chu_admin' => 'nullable|string',
+            'an_tin_dang' => 'nullable|boolean',
         ];
     }
 

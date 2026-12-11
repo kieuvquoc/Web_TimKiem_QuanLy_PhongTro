@@ -46,7 +46,7 @@ function AppRouter() {
                 <Route path="search" element={<TimKiem />} />
                 
                 {/* Protected report route */}
-                <Route element={<ProtectedRoute allowedRoles={['KHACH_HANG', 'CHU_TRO', 'ADMIN']} />}>
+                <Route element={<ProtectedRoute allowedRoles={['KHACH_HANG']} />}>
                     <Route path="bao-cao-vi-pham" element={<BaoCaoViPham />} />
                 </Route>
             </Route>

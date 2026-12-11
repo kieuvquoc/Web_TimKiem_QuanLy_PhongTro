@@ -8,11 +8,54 @@ use App\Http\Requests\NguoiOPhongUpdateRequest;
 use App\Models\NguoiOPhong;
 use App\Models\NhaTro;
 use App\Models\PhongTro;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class NguoiOPhongController
 {
+    private function normalizeContact(?string $value): ?string
+    {
+        $trimmed = trim((string) $value);
+
+        return $trimmed === '' ? null : $trimmed;
+    }
+
+    private function resolveCustomerId(?int $khachHangId, ?string $soDienThoai, ?string $email): ?int
+    {
+        if ($khachHangId) {
+            return $khachHangId;
+        }
+
+        if (! $soDienThoai && ! $email) {
+            return null;
+        }
+
+        $matchedUser = User::where('trang_thai', '!=', 'DA_XOA')
+            ->where(function ($query) use ($soDienThoai, $email) {
+                if ($soDienThoai) {
+                    $query->orWhere('so_dien_thoai', $soDienThoai);
+                }
+                if ($email) {
+                    $query->orWhereRaw('LOWER(email) = ?', [strtolower($email)]);
+                }
+            })
+            ->first();
+
+        return $matchedUser?->id;
+    }
+
+    private function syncRoomOccupancyStatus(PhongTro $phongTro): void
+    {
+        $currentTenantsCount = NguoiOPhong::where('phong_tro_id', $phongTro->id)
+            ->where('trang_thai', 'DANG_O')
+            ->count();
+
+        $phongTro->update([
+            'trang_thai' => $currentTenantsCount >= $phongTro->suc_chua_toi_da ? 'HET_PHONG' : 'CON_TRONG',
+        ]);
+    }
+
     public function index(NguoiOPhongIndexRequest $request): JsonResponse
     {
         $user = $request->user();
@@ -28,6 +71,8 @@ class NguoiOPhongController
 
         $data = NguoiOPhong::where('phong_tro_id', $request->phong_tro_id)
             ->with('khachHang')
+            ->orderByRaw("CASE WHEN trang_thai = 'DANG_O' THEN 0 ELSE 1 END")
+            ->orderBy('id', 'desc')
             ->get();
 
         return response()->json([
@@ -60,19 +105,22 @@ class NguoiOPhongController
             ], 400);
         }
 
+        $soDienThoai = $this->normalizeContact($request->so_dien_thoai);
+        $email = $this->normalizeContact($request->email);
+        $khachHangId = $this->resolveCustomerId($request->khach_hang_id, $soDienThoai, $email);
+
         $data = NguoiOPhong::create([
             'phong_tro_id' => $request->phong_tro_id,
-            'khach_hang_id' => $request->khach_hang_id,
+            'khach_hang_id' => $khachHangId,
             'ho_ten' => $request->ho_ten,
-            'so_dien_thoai' => $request->so_dien_thoai,
+            'so_dien_thoai' => $soDienThoai,
+            'email' => $email,
             'gioi_tinh' => $request->gioi_tinh,
             'ngay_vao' => $request->ngay_vao,
             'trang_thai' => 'DANG_O',
         ]);
 
-        if ($currentTenantsCount + 1 >= $phongTro->suc_chua_toi_da) {
-            $phongTro->update(['trang_thai' => 'HET_PHONG']);
-        }
+        $this->syncRoomOccupancyStatus($phongTro);
 
         return response()->json([
             'status' => 1,
@@ -95,24 +143,25 @@ class NguoiOPhongController
             ], 403);
         }
 
+        $soDienThoai = $this->normalizeContact($request->so_dien_thoai);
+        $email = $this->normalizeContact($request->email);
+        $khachHangId = $this->resolveCustomerId($nguoiOPhong->khach_hang_id, $soDienThoai, $email);
+        $ngayRoi = $request->trang_thai === 'DA_ROI'
+            ? ($request->ngay_roi ?: now()->toDateString())
+            : $request->ngay_roi;
+
         $nguoiOPhong->update([
+            'khach_hang_id' => $khachHangId,
             'ho_ten' => $request->ho_ten,
-            'so_dien_thoai' => $request->so_dien_thoai,
+            'so_dien_thoai' => $soDienThoai,
+            'email' => $email,
             'gioi_tinh' => $request->gioi_tinh,
             'ngay_vao' => $request->ngay_vao,
-            'ngay_roi' => $request->ngay_roi,
+            'ngay_roi' => $ngayRoi,
             'trang_thai' => $request->trang_thai,
         ]);
 
-        $currentTenantsCount = NguoiOPhong::where('phong_tro_id', $phongTro->id)
-            ->where('trang_thai', 'DANG_O')
-            ->count();
-
-        if ($currentTenantsCount >= $phongTro->suc_chua_toi_da) {
-            $phongTro->update(['trang_thai' => 'HET_PHONG']);
-        } else {
-            $phongTro->update(['trang_thai' => 'CON_TRONG']);
-        }
+        $this->syncRoomOccupancyStatus($phongTro);
 
         return response()->json([
             'status' => 1,
@@ -144,6 +193,7 @@ class NguoiOPhongController
         }
 
         $nguoiOPhong->delete();
+        $this->syncRoomOccupancyStatus($phongTro);
 
         return response()->json([
             'status' => 1,

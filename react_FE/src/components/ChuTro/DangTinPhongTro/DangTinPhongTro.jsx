@@ -16,7 +16,6 @@ export default function DangTinPhongTro() {
   const [selectedPhuongXaId, setSelectedPhuongXaId] = useState('');
   const [giaThueMin, setGiaThueMin] = useState('');
   const [dienTichMin, setDienTichMin] = useState('');
-  const [loaiPhong, setLoaiPhong] = useState('PHONG_TRO');
   const [tinhTrangNoiThat, setTinhTrangNoiThat] = useState('TRONG');
   const [anhDaiDien, setAnhDaiDien] = useState('');
   const [tenLienHe, setTenLienHe] = useState('');
@@ -40,14 +39,6 @@ export default function DangTinPhongTro() {
   const [error, setError] = useState('');
 
   // Options lists
-  const loaiPhongs = [
-    { value: 'PHONG_TRO', label: 'Phòng trọ' },
-    { value: 'CHUNG_CU_MINI', label: 'Chung cư mini' },
-    { value: 'NHA_NGUYEN_CAN', label: 'Nhà nguyên căn' },
-    { value: 'KY_TUC_XA', label: 'Ký túc xá' },
-    { value: 'CAN_HO_DICH_VU', label: 'Căn hộ dịch vụ' }
-  ];
-
   const noiThats = [
     { value: 'TRONG', label: 'Trống' },
     { value: 'CO_BAN', label: 'Cơ bản' },
@@ -95,34 +86,68 @@ export default function DangTinPhongTro() {
     }
   }, []);
 
-  // Prefill form values if phong_tro_id is provided in URL query parameters
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token || !urlPhongTroId) return;
+  const prefillLocationFromHouse = (house) => {
+    if (!house) return;
+    setDiaChiChiTiet(house.dia_chi_chi_tiet || '');
+    setSelectedTinhThanhId(house.tinh_thanh_id || '');
+    if (house.tinh_thanh_id) {
+      axios.get('http://127.0.0.1:8000/api/quan-huyen', {
+        params: { tinh_thanh_id: house.tinh_thanh_id }
+      })
+      .then(qhRes => {
+        if (qhRes.data.status === 1) {
+          setListQuanHuyen(qhRes.data.data);
+          setSelectedQuanHuyenId(house.quan_huyen_id || '');
+          if (house.quan_huyen_id) {
+            return axios.get('http://127.0.0.1:8000/api/phuong-xa', {
+              params: { quan_huyen_id: house.quan_huyen_id }
+            });
+          }
+        }
+      })
+      .then(pxRes => {
+        if (pxRes && pxRes.data.status === 1) {
+          setListPhuongXa(pxRes.data.data);
+          setSelectedPhuongXaId(house.phuong_xa_id || '');
+        }
+      })
+      .catch(err => console.error("Lỗi lấy danh mục địa lý khi prefill:", err));
+    }
+  };
 
-    axios.get(`http://127.0.0.1:8000/api/phong-tro/${urlPhongTroId}`, {
+  const fetchRoomAndPrefill = (roomId) => {
+    const token = localStorage.getItem('token');
+    if (!token || !roomId) return;
+
+    axios.get(`http://127.0.0.1:8000/api/phong-tro/${roomId}`, {
       headers: { Authorization: `Bearer ${token}` }
     })
     .then(res => {
       if (res.data.status === 1) {
         const room = res.data.data;
-        setPhongTroId(room.id);
-        setGiaThueMin(room.gia_thue);
-        setDienTichMin(room.dien_tich);
-        setTinhTrangNoiThat(room.tinh_trang_noi_that);
-        if (room.ghi_chu) setMoTa(room.ghi_chu);
-        if (room.anh_dai_dien) setAnhDaiDien(room.anh_dai_dien);
-        if (room.tien_ich_ids && Array.isArray(room.tien_ich_ids)) {
-          setSelectedTienIchIds(room.tien_ich_ids.map(Number));
+        if (room.tin_dang_id) {
+          setError('Phòng trọ đã được đăng tin trước đó rồi, không thể đăng thêm tin mới.');
+          setPhongTroId('');
+          return;
         }
-        
+        setError('');
+        setPhongTroId(room.id);
+        setGiaThueMin(room.gia_thue ?? '');
+        setDienTichMin(room.dien_tich ?? '');
+        setTinhTrangNoiThat(room.tinh_trang_noi_that || 'TRONG');
+        setMoTa(room.ghi_chu || '');
+        setAnhDaiDien(room.anh_dai_dien || '');
+        setSelectedTienIchIds(
+          room.tien_ich_ids && Array.isArray(room.tien_ich_ids)
+            ? room.tien_ich_ids.map(Number)
+            : []
+        );
+
         if (room.nha_tro) {
           const house = room.nha_tro;
           setSelectedNhaTroId(house.id);
-          setDiaChiChiTiet(house.dia_chi_chi_tiet);
           setTieuDe(`Cho thuê phòng ${room.ten_phong} tại ${house.ten_nha_tro}`);
 
-          // Load rooms for this house
           axios.get('http://127.0.0.1:8000/api/phong-tro', {
             params: { nha_tro_id: house.id },
             headers: { Authorization: `Bearer ${token}` }
@@ -134,33 +159,18 @@ export default function DangTinPhongTro() {
           })
           .catch(err => console.error(err));
 
-          // Load locations cascaded
-          setSelectedTinhThanhId(house.tinh_thanh_id);
-          
-          axios.get('http://127.0.0.1:8000/api/quan-huyen', {
-            params: { tinh_thanh_id: house.tinh_thanh_id }
-          })
-          .then(qhRes => {
-            if (qhRes.data.status === 1) {
-              setListQuanHuyen(qhRes.data.data);
-              setSelectedQuanHuyenId(house.quan_huyen_id);
-
-              return axios.get('http://127.0.0.1:8000/api/phuong-xa', {
-                params: { quan_huyen_id: house.quan_huyen_id }
-              });
-            }
-          })
-          .then(pxRes => {
-            if (pxRes && pxRes.data.status === 1) {
-              setListPhuongXa(pxRes.data.data);
-              setSelectedPhuongXaId(house.phuong_xa_id);
-            }
-          })
-          .catch(err => console.error("Lỗi lấy danh mục địa lý khi prefill:", err));
+          prefillLocationFromHouse(house);
         }
       }
     })
     .catch(err => console.error("Lỗi lấy chi tiết phòng trọ:", err));
+  };
+
+  // Prefill form values if phong_tro_id is provided in URL query parameters
+  useEffect(() => {
+    if (urlPhongTroId) {
+      fetchRoomAndPrefill(urlPhongTroId);
+    }
   }, [urlPhongTroId]);
 
   // Handle TinhThanh change
@@ -211,8 +221,17 @@ export default function DangTinPhongTro() {
     setSelectedNhaTroId(val);
     setPhongTroId('');
     setListPhongTro([]);
+    setTieuDe('');
+    setGiaThueMin('');
+    setDienTichMin('');
+    setAnhDaiDien('');
+    setSelectedTienIchIds([]);
 
     if (val) {
+      const selectedHouse = listNhaTro.find(n => String(n.id) === String(val));
+      if (selectedHouse) {
+        prefillLocationFromHouse(selectedHouse);
+      }
       const token = localStorage.getItem('token');
       axios.get('http://127.0.0.1:8000/api/phong-tro', {
         params: { nha_tro_id: val },
@@ -224,6 +243,36 @@ export default function DangTinPhongTro() {
         }
       })
       .catch(err => console.error("Lỗi lấy danh sách phòng trọ:", err));
+    } else {
+      setDiaChiChiTiet('');
+      setSelectedTinhThanhId('');
+      setSelectedQuanHuyenId('');
+      setSelectedPhuongXaId('');
+      setListQuanHuyen([]);
+      setListPhuongXa([]);
+    }
+  };
+
+  const handlePhongTroChange = (e) => {
+    const val = e.target.value;
+    if (val) {
+      const selectedRoom = listPhongTro.find(p => String(p.id) === String(val));
+      if (selectedRoom && selectedRoom.tin_dang_id) {
+        setError('Phòng trọ đã được đăng tin trước đó rồi');
+        alert('Phòng trọ đã được đăng tin trước đó rồi');
+        setPhongTroId('');
+        return;
+      }
+      setError('');
+      setPhongTroId(val);
+      fetchRoomAndPrefill(val);
+    } else {
+      setPhongTroId('');
+      setTieuDe('');
+      setGiaThueMin('');
+      setDienTichMin('');
+      setAnhDaiDien('');
+      setSelectedTienIchIds([]);
     }
   };
 
@@ -242,6 +291,11 @@ export default function DangTinPhongTro() {
     setMessage('');
     setError('');
 
+    if (!selectedNhaTroId || !phongTroId) {
+      setError('Vui lòng chọn Nhà trọ và Phòng trọ trước khi đăng tin.');
+      return;
+    }
+
     // Retrieve Auth token
     const token = localStorage.getItem('token') || '';
 
@@ -254,7 +308,7 @@ export default function DangTinPhongTro() {
       phuong_xa_id: selectedPhuongXaId,
       gia_thue_min: Number(giaThueMin),
       dien_tich_min: dienTichMin ? Number(dienTichMin) : null,
-      loai_phong: loaiPhong,
+      loai_phong: 'PHONG_TRO',
       tinh_trang_noi_that: tinhTrangNoiThat,
       anh_dai_dien: anhDaiDien || null,
       vi_do: 16.0544, // Tọa độ mẫu ngẫu nhiên
@@ -273,7 +327,7 @@ export default function DangTinPhongTro() {
     .then(res => {
       if (res.data.status === 1) {
         alert('Đăng tin thành công! Vui lòng chờ Ban quản trị duyệt bài.');
-        navigate('/chu-tro/quan-ly-thong-tin-chu-tro');
+        navigate('/chu-tro/quan-ly-tin-dang');
       } else {
         setError(res.data.message || 'Đăng tin thất bại.');
       }
@@ -331,9 +385,10 @@ export default function DangTinPhongTro() {
                     <input
                       type="text"
                       className="form-control"
-                      placeholder="Nhập URL liên kết ảnh (ví dụ: https://images.unsplash.com/...)"
+                      placeholder="Tự động lấy từ phòng trọ đã chọn"
                       value={anhDaiDien}
-                      onChange={(e) => setAnhDaiDien(e.target.value)}
+                      disabled
+                      style={{ backgroundColor: "#f8f9fa" }}
                     />
                   </div>
 
@@ -384,25 +439,9 @@ export default function DangTinPhongTro() {
                   </div>
                 </div>
 
-                {/* 4. Loại phòng & Tình trạng nội thất */}
+                {/* 4. Tình trạng nội thất */}
                 <div className="row">
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label fw-bold text-start w-100">
-                      <h6><b>Loại phòng <span className="text-danger">*</span></b></h6>
-                    </label>
-                    <select 
-                      className="form-select" 
-                      value={loaiPhong} 
-                      onChange={(e) => setLoaiPhong(e.target.value)}
-                      required
-                    >
-                      {loaiPhongs.map(lp => (
-                        <option key={lp.value} value={lp.value}>{lp.label}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="col-md-6 mb-3">
+                  <div className="col-md-12 mb-3">
                     <label className="form-label fw-bold text-start w-100">
                       <h6><b>Tình trạng nội thất <span className="text-danger">*</span></b></h6>
                     </label>
@@ -441,11 +480,12 @@ export default function DangTinPhongTro() {
                   <h6 className="fw-bold mb-3 text-primary"><i className="fa-solid fa-link me-1"></i>Liên kết phòng trọ của bạn</h6>
                   
                   <div className="mb-3">
-                    <label className="form-label small fw-bold">Chọn Nhà trọ</label>
+                    <label className="form-label small fw-bold">Chọn Nhà trọ <span className="text-danger">*</span></label>
                     <select 
                       className="form-select form-select-sm" 
                       value={selectedNhaTroId} 
                       onChange={handleNhaTroChange}
+                      required
                     >
                       <option value="">-- Chọn Nhà trọ --</option>
                       {listNhaTro.map(n => (
@@ -455,16 +495,19 @@ export default function DangTinPhongTro() {
                   </div>
 
                   <div>
-                    <label className="form-label small fw-bold">Chọn Phòng trọ</label>
+                    <label className="form-label small fw-bold">Chọn Phòng trọ <span className="text-danger">*</span></label>
                     <select 
                       className="form-select form-select-sm" 
                       value={phongTroId} 
-                      onChange={(e) => setPhongTroId(e.target.value)}
+                      onChange={handlePhongTroChange}
                       disabled={!selectedNhaTroId}
+                      required
                     >
                       <option value="">-- Chọn Phòng trọ --</option>
                       {listPhongTro.map(p => (
-                        <option key={p.id} value={p.id}>{p.ten_phong} ({Number(p.gia_thue).toLocaleString('vi-VN')}đ)</option>
+                        <option key={p.id} value={p.id} disabled={Boolean(p.tin_dang_id)}>
+                          {p.ten_phong} ({Number(p.gia_thue).toLocaleString('vi-VN')}đ){p.tin_dang_id ? ' - Đã đăng tin' : ''}
+                        </option>
                       ))}
                     </select>
                   </div>
@@ -479,6 +522,8 @@ export default function DangTinPhongTro() {
                     className="form-select" 
                     value={selectedTinhThanhId} 
                     onChange={handleTinhThanhChange}
+                    disabled
+                    style={{ backgroundColor: "#f8f9fa" }}
                     required
                   >
                     <option value="">Chọn Thành phố</option>
@@ -497,7 +542,8 @@ export default function DangTinPhongTro() {
                     className="form-select" 
                     value={selectedQuanHuyenId} 
                     onChange={handleQuanHuyenChange}
-                    disabled={!selectedTinhThanhId}
+                    disabled
+                    style={{ backgroundColor: "#f8f9fa" }}
                     required
                   >
                     <option value="">Chọn Quận/Huyện</option>
@@ -516,7 +562,8 @@ export default function DangTinPhongTro() {
                     className="form-select" 
                     value={selectedPhuongXaId} 
                     onChange={(e) => setSelectedPhuongXaId(e.target.value)}
-                    disabled={!selectedQuanHuyenId}
+                    disabled
+                    style={{ backgroundColor: "#f8f9fa" }}
                     required
                   >
                     <option value="">Chọn Phường/Xã</option>
@@ -534,9 +581,10 @@ export default function DangTinPhongTro() {
                   <input
                     type="text"
                     className="form-control"
-                    placeholder="Số nhà, tên đường, khu vực..."
+                    placeholder="Tự động lấy từ nhà trọ đã chọn"
                     value={diaChiChiTiet}
-                    onChange={(e) => setDiaChiChiTiet(e.target.value)}
+                    disabled
+                    style={{ backgroundColor: "#f8f9fa" }}
                     required
                   />
                 </div>

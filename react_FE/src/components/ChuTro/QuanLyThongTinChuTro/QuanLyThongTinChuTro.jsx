@@ -23,6 +23,7 @@ export default function QuanLyThongTinChuTro() {
   const [matKhauMoi, setMatKhauMoi] = useState("");
   const [xacNhanMatKhau, setXacNhanMatKhau] = useState("");
 
+  const [allListings, setAllListings] = useState([]);
   const [pendingListings, setPendingListings] = useState([]);
   const [appointments, setAppointments] = useState([]);
   const token = localStorage.getItem("token");
@@ -33,7 +34,9 @@ export default function QuanLyThongTinChuTro() {
     })
     .then(res => {
       if (res.data.status === 1) {
-        const pending = res.data.data.filter(item => item.trang_thai === 'CHO_XU_LY');
+        const list = res.data.data || [];
+        setAllListings(list);
+        const pending = list.filter(item => item.trang_thai === 'CHO_XU_LY');
         setPendingListings(pending);
       }
     })
@@ -331,7 +334,7 @@ export default function QuanLyThongTinChuTro() {
                   <i className="fa-solid fa-house"></i>
                 </div>
                 <div>
-                  <h4>12</h4>
+                  <h4>{allListings.length}</h4>
                   <p>Phòng đã đăng</p>
                 </div>
               </div>
@@ -341,7 +344,7 @@ export default function QuanLyThongTinChuTro() {
                   <i className="fa-solid fa-circle-check"></i>
                 </div>
                 <div>
-                  <h4>9</h4>
+                  <h4>{allListings.filter(item => item.trang_thai === 'HIEN_THI' || item.trang_thai === 'AN').length}</h4>
                   <p>Phòng đã duyệt</p>
                 </div>
               </div>
@@ -351,7 +354,7 @@ export default function QuanLyThongTinChuTro() {
                   <i className="fa-solid fa-clock"></i>
                 </div>
                 <div>
-                  <h4>3</h4>
+                  <h4>{pendingListings.length}</h4>
                   <p>Chờ kiểm duyệt</p>
                 </div>
               </div>
@@ -361,7 +364,7 @@ export default function QuanLyThongTinChuTro() {
                   <i className="fa-solid fa-calendar-days"></i>
                 </div>
                 <div>
-                  <h4>7</h4>
+                  <h4>{appointments.length}</h4>
                   <p>Lịch hẹn xem phòng</p>
                 </div>
               </div>
@@ -583,119 +586,6 @@ export default function QuanLyThongTinChuTro() {
                     <p>1 báo cáo cần kiểm tra lại thông tin phòng</p>
                   </div>
                 </div>
-              </div>
-            </div>
-
-            {/* Tin đăng đang chờ admin duyệt */}
-            <div className="owner-form-card mt-3">
-              <div className="owner-card-title d-flex justify-content-between align-items-center">
-                <div>
-                  <h5>Tin đăng đang chờ admin duyệt</h5>
-                  <p>Danh sách các bài đăng của bạn đang đợi Admin kiểm duyệt</p>
-                </div>
-                <span className="badge bg-warning text-dark fw-bold px-3 py-2 rounded-pill">
-                  {pendingListings.length} tin chờ duyệt
-                </span>
-              </div>
-
-              <div className="pending-listings-list mt-3">
-                {pendingListings.length > 0 ? (
-                  <div className="d-flex flex-column gap-3">
-                    {pendingListings.map(item => (
-                      <div key={item.id} className="p-3 border rounded bg-light">
-                        <div className="d-flex gap-3 align-items-start">
-                          <img 
-                            src={item.anh_dai_dien ? (item.anh_dai_dien.startsWith('http') ? item.anh_dai_dien : `http://127.0.0.1:8000/${item.anh_dai_dien}`) : 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=150&q=80'} 
-                            alt={item.tieu_de} 
-                            className="rounded"
-                            style={{ width: '80px', height: '80px', objectFit: 'cover' }}
-                          />
-                          <div className="flex-grow-1">
-                            <h6 className="fw-bold mb-1">{item.tieu_de}</h6>
-                            <p className="text-muted small mb-2 text-truncate" style={{ maxWidth: '400px' }}>{item.dia_chi_chi_tiet}</p>
-                            <div className="d-flex gap-3 text-muted small">
-                              <span><i className="fa-solid fa-money-bill-wave me-1"></i>{Number(item.gia_thue_min).toLocaleString('vi-VN')} đ/tháng</span>
-                              <span><i className="fa-solid fa-vector-square me-1"></i>{item.dien_tich_min} m²</span>
-                              <span><i className="fa-solid fa-clock me-1"></i>Chờ duyệt</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-4 text-muted bg-white rounded border">
-                    <i className="fa-solid fa-circle-check fa-2x mb-2 text-success"></i>
-                    <p className="mb-0 small">Không có tin đăng nào đang chờ duyệt.</p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Lịch hẹn xem phòng của khách hàng */}
-            <div className="owner-form-card mt-3">
-              <div className="owner-card-title">
-                <div>
-                  <h5>Lịch hẹn xem phòng của khách hàng</h5>
-                  <p>Quản lý và phê duyệt lịch hẹn xem phòng từ khách thuê</p>
-                </div>
-              </div>
-
-              <div className="appointments-list mt-3">
-                {appointments.length > 0 ? (
-                  <div className="d-flex flex-column gap-3">
-                    {appointments.map(item => {
-                      const isPending = item.trang_thai === 'CHO_XAC_NHAN';
-                      return (
-                        <div key={item.id} className={`p-3 border rounded ${isPending ? 'border-warning' : ''}`} style={isPending ? { backgroundColor: '#fffdf5' } : { backgroundColor: '#f8f9fa' }}>
-                          <div className="d-flex gap-3 align-items-start">
-                            <div className="flex-grow-1">
-                              <div className="d-flex align-items-center gap-2 mb-1">
-                                <h6 className="fw-bold mb-0">{item.tin_dang?.tieu_de || "Tin đăng đã xóa"}</h6>
-                                {isPending ? (
-                                  <span className="badge bg-warning text-dark fw-bold small">Chờ duyệt</span>
-                                ) : item.trang_thai === 'DA_CHAP_NHAN' ? (
-                                  <span className="badge bg-success fw-bold small">Đã duyệt (Đồng ý)</span>
-                                ) : item.trang_thai === 'TU_CHOI' ? (
-                                  <span className="badge bg-danger fw-bold small">Từ chối</span>
-                                ) : (
-                                  <span className="badge bg-secondary fw-bold small">Đã hủy</span>
-                                )}
-                              </div>
-                              <p className="text-muted small mb-2"><i className="fa-solid fa-clock me-1"></i>Thời gian: <b className="text-dark">{new Date(item.thoi_gian_hen).toLocaleString('vi-VN')}</b></p>
-                              <div className="p-2 border rounded bg-white small mb-2">
-                                <div className="row g-2">
-                                  <div className="col-md-6"><b>Khách hàng:</b> {item.khach_hang?.ho_ten}</div>
-                                  <div className="col-md-6"><b>SĐT:</b> {item.khach_hang?.so_dien_thoai || "Chưa cung cấp"}</div>
-                                  <div className="col-md-12"><b>Lời nhắn:</b> "{item.loi_nhan || 'Không có lời nhắn'}"</div>
-                                  {item.trang_thai === 'TU_CHOI' && item.ly_do_tu_choi && (
-                                    <div className="col-md-12 text-danger"><b>Lý do từ chối:</b> "{item.ly_do_tu_choi}"</div>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                            
-                            {isPending && (
-                              <div className="d-flex flex-column gap-2 align-self-center">
-                                <button onClick={() => handleApproveAppointment(item.id)} className="btn btn-sm btn-success px-3">
-                                  <i className="fa-solid fa-check me-1"></i> Duyệt
-                                </button>
-                                <button onClick={() => handleRejectAppointment(item.id)} className="btn btn-sm btn-danger px-3">
-                                  <i className="fa-solid fa-xmark me-1"></i> Từ chối
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="text-center py-4 text-muted bg-white rounded border">
-                    <i className="fa-solid fa-calendar-xmark fa-2x mb-2 text-secondary"></i>
-                    <p className="mb-0 small">Không có yêu cầu đặt lịch hẹn nào.</p>
-                  </div>
-                )}
               </div>
             </div>
           </div>

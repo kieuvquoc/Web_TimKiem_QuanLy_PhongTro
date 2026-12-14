@@ -149,7 +149,7 @@ class DanhGiaController
         ], 200);
     }
 
-    public function myReviews(Request $request): JsonResponse
+    public function danhGiaCuaToi(Request $request): JsonResponse
     {
         $user = $request->user();
         if (! $user) {
@@ -170,7 +170,7 @@ class DanhGiaController
         ], 200);
     }
 
-    public function eligibleListings(Request $request): JsonResponse
+    public function tinDangDuDieuKienDanhGia(Request $request): JsonResponse
     {
         $user = $request->user();
         if (! $user) {

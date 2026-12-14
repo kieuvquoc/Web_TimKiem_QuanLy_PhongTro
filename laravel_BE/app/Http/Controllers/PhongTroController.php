@@ -7,6 +7,7 @@ use App\Http\Requests\PhongTroIndexRequest;
 use App\Http\Requests\PhongTroUpdateRequest;
 use App\Models\NhaTro;
 use App\Models\PhongTro;
+use App\Models\TinDang;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -89,9 +90,32 @@ class PhongTroController
             'tien_ich_ids' => $request->tien_ich_ids,
         ]);
 
+        // Nếu phòng trọ đã được đăng tin, đồng bộ thông tin sang TinDang và chuyển trạng thái về chờ admin duyệt lại
+        if ($phongTro->tin_dang_id) {
+            $tinDang = TinDang::find($phongTro->tin_dang_id);
+            if ($tinDang) {
+                $tinDangData = [
+                    'gia_thue_min' => $request->gia_thue,
+                    'dien_tich_min' => $request->dien_tich,
+                    'tinh_trang_noi_that' => $request->tinh_trang_noi_that,
+                    'trang_thai' => 'CHO_XU_LY',
+                ];
+                if ($request->filled('anh_dai_dien')) {
+                    $tinDangData['anh_dai_dien'] = $request->anh_dai_dien;
+                }
+                $tinDang->update($tinDangData);
+
+                if ($request->has('tien_ich_ids')) {
+                    $tinDang->tienIchs()->sync(array_map('intval', $request->tien_ich_ids ?? []));
+                }
+            }
+        }
+
         return response()->json([
             'status' => 1,
-            'message' => 'Cập nhật phòng trọ thành công',
+            'message' => $phongTro->tin_dang_id
+                ? 'Cập nhật phòng trọ thành công. Tin đăng liên kết đã chuyển sang trạng thái chờ duyệt lại.'
+                : 'Cập nhật phòng trọ thành công',
             'data' => $phongTro,
         ], 200);
     }

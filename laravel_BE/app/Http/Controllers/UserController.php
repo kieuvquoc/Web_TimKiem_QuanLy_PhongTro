@@ -119,7 +119,7 @@ class UserController
         ], 200);
     }
 
-    public function upgradeToHost(Request $request): JsonResponse
+    public function nangCapLenChuTro(Request $request): JsonResponse
     {
         $user = $request->user();
 

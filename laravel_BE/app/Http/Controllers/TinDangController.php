@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\TinDangChangeStatusRequest;
 use App\Http\Requests\TinDangCreateRequest;
 use App\Http\Requests\TinDangUpdateRequest;
+use App\Models\NguoiOPhong;
 use App\Models\PhongTro;
 use App\Models\TinDang;
 use App\Mail\DuyetTinMail;
@@ -18,6 +19,12 @@ class TinDangController
     public function index(Request $request): JsonResponse
     {
         $query = TinDang::where('trang_thai', 'HIEN_THI')
+            ->where(function ($q) {
+                $q->whereDoesntHave('phongTros')
+                    ->orWhereHas('phongTros', function ($p) {
+                        $p->where('trang_thai', 'CON_TRONG');
+                    });
+            })
             ->with(['tinhThanh', 'quanHuyen', 'phuongXa', 'hinhAnhs', 'tienIchs']);
 
         if ($request->filled('q')) {
@@ -73,7 +80,7 @@ class TinDangController
         ], 200);
     }
 
-    public function myListings(Request $request): JsonResponse
+    public function tinDangCuaToi(Request $request): JsonResponse
     {
         $user = $request->user();
         if (! $user) {
@@ -93,7 +100,7 @@ class TinDangController
         ], 200);
     }
 
-    public function pendingListings(Request $request): JsonResponse
+    public function tinDangChoDuyet(Request $request): JsonResponse
     {
         $admin = $request->user();
         if (! $admin || $admin->vai_tro !== 'ADMIN') {
@@ -123,6 +130,29 @@ class TinDangController
             ], 403);
         }
 
+        $phongTroId = $request->input('phong_tro_id');
+        $phong = null;
+        if ($phongTroId) {
+            $phong = PhongTro::find($phongTroId);
+            if ($phong && $phong->tin_dang_id && TinDang::where('id', $phong->tin_dang_id)->exists()) {
+                return response()->json([
+                    'status' => 0,
+                    'message' => 'Phòng trọ này đã được đăng tin trước đó rồi, không thể đăng thêm tin mới.',
+                ], 422);
+            }
+            if ($phong) {
+                $currentTenantsCount = NguoiOPhong::where('phong_tro_id', $phong->id)
+                    ->whereIn('trang_thai', ['DANG_O', 'BAO_TRA_PHONG'])
+                    ->count();
+                if ($currentTenantsCount >= $phong->suc_chua_toi_da) {
+                    return response()->json([
+                        'status' => 0,
+                        'message' => 'Phòng trọ đã đạt số lượng người ở tối đa, không thể đăng tin. Vui lòng tăng sức chứa phòng nếu muốn đăng tin.',
+                    ], 422);
+                }
+            }
+        }
+
         $tinDang = TinDang::create([
             'chu_tro_id' => $user->id,
             'tieu_de' => $request->tieu_de,
@@ -147,13 +177,23 @@ class TinDangController
             $tinDang->tienIchs()->sync($request->tien_ich_ids);
         }
 
-        // Link phong_tro to this newly created tin_dang if phong_tro_id is passed
-        $phongTroId = $request->input('phong_tro_id');
-        if ($phongTroId) {
-            $phong = PhongTro::find($phongTroId);
-            if ($phong) {
-                $phong->update(['tin_dang_id' => $tinDang->id]);
+        // Link phong_tro to this newly created tin_dang and sync room data
+        if ($phong) {
+            $roomData = [
+                'tin_dang_id' => $tinDang->id,
+                'gia_thue' => $request->gia_thue_min,
+                'tinh_trang_noi_that' => $request->tinh_trang_noi_that,
+            ];
+            if ($request->filled('dien_tich_min')) {
+                $roomData['dien_tich'] = $request->dien_tich_min;
             }
+            if ($request->has('tien_ich_ids')) {
+                $roomData['tien_ich_ids'] = array_map('intval', $request->tien_ich_ids ?? []);
+            }
+            if ($request->filled('anh_dai_dien')) {
+                $roomData['anh_dai_dien'] = $request->anh_dai_dien;
+            }
+            $phong->update($roomData);
         }
 
         return response()->json([
@@ -196,6 +236,22 @@ class TinDangController
 
         if ($request->has('tien_ich_ids')) {
             $tinDang->tienIchs()->sync($request->tien_ich_ids);
+        }
+
+        // Đồng bộ lại thông tin phòng trọ liên kết (nếu có)
+        $linkedRooms = PhongTro::where('tin_dang_id', $tinDang->id)->get();
+        foreach ($linkedRooms as $room) {
+            $roomData = [
+                'gia_thue' => $request->gia_thue_min,
+                'tinh_trang_noi_that' => $request->tinh_trang_noi_that,
+            ];
+            if ($request->filled('dien_tich_min')) {
+                $roomData['dien_tich'] = $request->dien_tich_min;
+            }
+            if ($request->has('tien_ich_ids')) {
+                $roomData['tien_ich_ids'] = array_map('intval', $request->tien_ich_ids ?? []);
+            }
+            $room->update($roomData);
         }
 
         return response()->json([

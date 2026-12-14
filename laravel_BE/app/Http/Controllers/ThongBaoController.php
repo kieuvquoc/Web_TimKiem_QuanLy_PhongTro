@@ -29,7 +29,7 @@ class ThongBaoController
         ], 200);
     }
 
-    public function read(ThongBaoReadRequest $request): JsonResponse
+    public function danhDauDaDoc(ThongBaoReadRequest $request): JsonResponse
     {
         $user = $request->user();
         $thongBao = ThongBao::find($request->id);
@@ -51,7 +51,7 @@ class ThongBaoController
         ], 200);
     }
 
-    public function readAll(Request $request): JsonResponse
+    public function danhDauTatCaDaDoc(Request $request): JsonResponse
     {
         $user = $request->user();
         if (! $user) {

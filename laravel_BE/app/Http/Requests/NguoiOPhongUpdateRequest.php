@@ -21,7 +21,7 @@ class NguoiOPhongUpdateRequest extends FormRequest
             'gioi_tinh' => 'required|in:NAM,NU',
             'ngay_vao' => 'required|date',
             'ngay_roi' => 'nullable|date',
-            'trang_thai' => 'required|in:DANG_O,DA_ROI',
+            'trang_thai' => 'required|in:DANG_O,BAO_TRA_PHONG,DA_ROI',
         ];
     }
 

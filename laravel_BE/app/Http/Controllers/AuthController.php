@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\SendMailQuenMK;
 use App\Models\EmailOtp;
+use App\Models\NguoiOPhong;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -46,7 +47,7 @@ class AuthController
         $existingUser = User::where('email', $request->email)->first();
         $isUnverifiedRegister = $existingUser
             && $existingUser->trang_thai === 'CHO_XAC_THUC'
-            && EmailOtpController::isPendingEmailVerification($existingUser);
+            && EmailOtpController::dangChoXacThucEmail($existingUser);
 
         if ($existingUser && ! $isUnverifiedRegister) {
             return response()->json([
@@ -86,7 +87,25 @@ class AuthController
             $user = User::create($userAttributes);
         }
 
-        $devOtp = EmailOtpController::issueOtpForUser($user, 'DANG_KY', (string) $request->ip());
+        // Liên kết các bản ghi NguoiOPhong đã được chủ trọ thêm trước đó theo SĐT hoặc Email
+        if ($user->vai_tro === 'KHACH_HANG') {
+            $phone = trim((string) $user->so_dien_thoai);
+            $email = strtolower(trim((string) $user->email));
+            if ($phone !== '' || $email !== '') {
+                NguoiOPhong::whereNull('khach_hang_id')
+                    ->where(function ($q) use ($phone, $email) {
+                        if ($phone !== '') {
+                            $q->orWhere('so_dien_thoai', $phone);
+                        }
+                        if ($email !== '') {
+                            $q->orWhereRaw('LOWER(email) = ?', [$email]);
+                        }
+                    })
+                    ->update(['khach_hang_id' => $user->id]);
+            }
+        }
+
+        $devOtp = EmailOtpController::taoVaGuiOtpChoNguoiDung($user, 'DANG_KY', (string) $request->ip());
 
         $response = [
             'status' => 1,
@@ -149,7 +168,7 @@ class AuthController
             ], 403);
         }
 
-        if (EmailOtpController::isPendingEmailVerification($user)) {
+        if (EmailOtpController::dangChoXacThucEmail($user)) {
             return response()->json([
                 'status' => 0,
                 'message' => 'Tài khoản chưa được xác thực email. Vui lòng kiểm tra email và xác nhận mã OTP.',
@@ -237,7 +256,7 @@ class AuthController
         $data['ma_bi_mat'] = $otpCode;
 
         try {
-            Mail::to($user->email)->send(new SendMailQuenMK('quenMatKhau', $data));
+            Mail::to($user->email)->send(new SendMailQuenMK('emails.quenMatKhau', $data));
         } catch (\Exception $e) {
             Log::error('Lỗi gửi mail quên mật khẩu: '.$e->getMessage());
 

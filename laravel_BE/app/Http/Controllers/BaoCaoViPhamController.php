@@ -31,7 +31,7 @@ class BaoCaoViPhamController
         ], 200);
     }
 
-    public function myReports(Request $request): JsonResponse
+    public function baoCaoCuaToi(Request $request): JsonResponse
     {
         $user = $request->user();
         if (! $user) {

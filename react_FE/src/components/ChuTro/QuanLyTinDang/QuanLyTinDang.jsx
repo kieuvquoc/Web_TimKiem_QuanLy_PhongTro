@@ -630,8 +630,13 @@ export default function QuanLyTinDang() {
 
   const handleLinkPhongTroChange = (e) => {
     const roomId = e.target.value;
-    setLinkPhongTroId(roomId);
     const room = roomsForLink.find((r) => String(r.id) === String(roomId));
+    if (room && room.tin_dang_id) {
+      alert("Phòng trọ đã được đăng tin trước đó rồi");
+      setLinkPhongTroId("");
+      return;
+    }
+    setLinkPhongTroId(roomId);
     if (!room) return;
 
     const house = nhaTros.find((h) => String(h.id) === String(linkNhaTroId));
@@ -1402,7 +1407,7 @@ export default function QuanLyTinDang() {
                   >
                     <option value="">-- Chọn phòng trọ --</option>
                     {roomsForLink.map((p) => (
-                      <option key={p.id} value={p.id}>
+                      <option key={p.id} value={p.id} disabled={Boolean(p.tin_dang_id)}>
                         Phòng {p.ten_phong} (
                         {Number(p.gia_thue || 0).toLocaleString("vi-VN")}đ)
                         {p.tin_dang_id ? " - Đã có tin" : ""}
@@ -1442,27 +1447,8 @@ export default function QuanLyTinDang() {
               />
             </div>
 
-            {/* 2. Loại hình / Diện tích / Giá công khai / Tình trạng nội thất */}
+            {/* 2. Diện tích / Giá công khai / Tình trạng nội thất */}
             <div className="qltd-grid-4">
-              <div className="qltd-form-group">
-                <label className="qltd-label" htmlFor="qltd-loai-phong">
-                  Loại hình thuê <span className="qltd-req">*</span>
-                </label>
-                <select
-                  id="qltd-loai-phong"
-                  className="qltd-select"
-                  value={loaiPhong}
-                  onChange={(e) => setLoaiPhong(e.target.value)}
-                  required
-                >
-                  {loaiPhongs.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
               <div className="qltd-form-group">
                 <label className="qltd-label" htmlFor="qltd-dien-tich">
                   Diện tích sử dụng <span className="qltd-req">*</span>
@@ -1491,7 +1477,6 @@ export default function QuanLyTinDang() {
                     id="qltd-gia-thue"
                     type="number"
                     min="0"
-                    step="50000"
                     className="qltd-input qltd-input--price"
                     placeholder="2500000"
                     value={giaThueMin}

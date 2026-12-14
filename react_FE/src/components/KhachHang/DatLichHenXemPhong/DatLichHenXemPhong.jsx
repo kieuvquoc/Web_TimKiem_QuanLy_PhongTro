@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./DatLichHenXemPhong.css";
@@ -28,6 +28,25 @@ export default function DatLichHenXemPhong() {
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // Active stay warning state
+  const [activeStays, setActiveStays] = useState([]);
+  const [hanhDongThue, setHanhDongThue] = useState(""); // "THUE_THEM" | "CHUYEN_DI"
+  const [ngayDuKienTraPhong, setNgayDuKienTraPhong] = useState("");
+
+  useEffect(() => {
+    if (!token) return;
+    axios
+      .get("http://127.0.0.1:8000/api/lich-hen-xem-phong/check-current-stay", {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .then((res) => {
+        if (res.data?.status === 1 && res.data?.has_active_stay) {
+          setActiveStays(res.data.active_stays || []);
+        }
+      })
+      .catch(() => {});
+  }, [token]);
+
   const handleBookingSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -52,13 +71,28 @@ export default function DatLichHenXemPhong() {
       return;
     }
 
+    if (activeStays.length > 0 && !hanhDongThue) {
+      setError("Vui lòng xác nhận bạn đang thuê thêm phòng hay chuẩn bị chuyển đi.");
+      return;
+    }
+
+    if (activeStays.length > 0 && hanhDongThue === "CHUYEN_DI" && !ngayDuKienTraPhong) {
+      setError("Vui lòng chọn ngày dự kiến trả phòng hiện tại.");
+      return;
+    }
+
     setLoading(true);
 
     const payload = {
       tin_dang_id: roomDetails.id,
       phong_tro_id: roomDetails.phong_tros?.[0]?.id || roomDetails.phong_tro_id || null,
       thoi_gian_hen: thoiGianHen,
-      loi_nhan: `Số người đi: ${soNguoi}. Hình thức liên hệ: ${hinhThucLienHe}. Lời nhắn: ${loiNhan}`
+      loi_nhan: `Số người đi: ${soNguoi}. Hình thức liên hệ: ${hinhThucLienHe}. Lời nhắn: ${loiNhan}`,
+      ...(activeStays.length > 0 ? {
+        hanh_dong_thue: hanhDongThue,
+        nguoi_o_phong_id: activeStays[0]?.id || null,
+        ...(hanhDongThue === "CHUYEN_DI" ? { ngay_du_kien_tra_phong: ngayDuKienTraPhong } : {}),
+      } : {}),
     };
 
     try {
@@ -103,6 +137,63 @@ export default function DatLichHenXemPhong() {
         <form onSubmit={handleBookingSubmit} className="appointment-body">
           {error && <div className="alert alert-danger py-2">{error}</div>}
           {success && <div className="alert alert-success py-2">{success}</div>}
+
+          {activeStays.length > 0 && (
+            <div className="alert alert-warning mb-4">
+              <div className="fw-semibold mb-2">
+                <i className="bx bx-info-circle me-1"></i>
+                Bạn hiện đang thuê phòng{" "}
+                <strong>
+                  {activeStays[0].ten_phong}
+                  {activeStays[0].ten_nha_tro ? ` - ${activeStays[0].ten_nha_tro}` : ""}
+                </strong>
+                . Bạn đang thuê thêm phòng hay chuẩn bị chuyển đi?
+              </div>
+              <div className="d-flex flex-column gap-2 mt-2">
+                <label className="form-check-label d-flex align-items-center gap-2" style={{ cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    className="form-check-input mt-0"
+                    name="hanhDongThue"
+                    value="THUE_THEM"
+                    checked={hanhDongThue === "THUE_THEM"}
+                    onChange={() => setHanhDongThue("THUE_THEM")}
+                  />
+                  <span>Thuê thêm phòng (giữ nguyên hợp đồng/phòng hiện tại)</span>
+                </label>
+                <label className="form-check-label d-flex align-items-center gap-2" style={{ cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    className="form-check-input mt-0"
+                    name="hanhDongThue"
+                    value="CHUYEN_DI"
+                    checked={hanhDongThue === "CHUYEN_DI"}
+                    onChange={() => setHanhDongThue("CHUYEN_DI")}
+                  />
+                  <span>Chuẩn bị chuyển đi (gửi thông báo dự kiến trả phòng cho chủ trọ hiện tại)</span>
+                </label>
+              </div>
+              {hanhDongThue === "CHUYEN_DI" && (
+                <div className="mt-3">
+                  <label className="form-label fw-medium mb-1">
+                    Ngày dự kiến trả phòng hiện tại <span className="text-danger">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    className="form-control"
+                    style={{ maxWidth: "240px" }}
+                    min={new Date().toISOString().split("T")[0]}
+                    value={ngayDuKienTraPhong}
+                    onChange={(e) => setNgayDuKienTraPhong(e.target.value)}
+                    required
+                  />
+                  <small className="text-muted d-block mt-1">
+                    Chủ trọ hiện tại sẽ nhận được thông báo dự kiến trả phòng vào ngày này (không tiết lộ thông tin phòng mới).
+                  </small>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="row g-4">
             <div className="col-md-8">

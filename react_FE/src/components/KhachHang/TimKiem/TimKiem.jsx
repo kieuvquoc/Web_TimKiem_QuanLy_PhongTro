@@ -86,7 +86,6 @@ export default function TimKiem() {
           setListPhongTro(paginated.data || []);
           setTotalRooms(paginated.total || 0);
           setLastPage(paginated.last_page || 1);
-          setCurrentPage(paginated.current_page || 1);
         }
         setIsLoading(false);
       })
@@ -105,8 +104,6 @@ export default function TimKiem() {
         }
       })
       .catch(err => console.error("Lỗi lấy Tỉnh/Thành:", err));
-
-    fetchPhongTros(1);
   }, []);
 
   // Khi currentPage thay đổi -> Tải trang dữ liệu tương ứng

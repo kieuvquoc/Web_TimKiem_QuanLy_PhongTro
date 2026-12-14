@@ -8,6 +8,7 @@ use App\Http\Requests\NguoiOPhongUpdateRequest;
 use App\Models\NguoiOPhong;
 use App\Models\NhaTro;
 use App\Models\PhongTro;
+use App\Models\TinDang;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -48,12 +49,20 @@ class NguoiOPhongController
     private function syncRoomOccupancyStatus(PhongTro $phongTro): void
     {
         $currentTenantsCount = NguoiOPhong::where('phong_tro_id', $phongTro->id)
-            ->where('trang_thai', 'DANG_O')
+            ->whereIn('trang_thai', ['DANG_O', 'BAO_TRA_PHONG'])
             ->count();
 
+        $isFull = $currentTenantsCount >= $phongTro->suc_chua_toi_da;
+
         $phongTro->update([
-            'trang_thai' => $currentTenantsCount >= $phongTro->suc_chua_toi_da ? 'HET_PHONG' : 'CON_TRONG',
+            'trang_thai' => $isFull ? 'HET_PHONG' : 'CON_TRONG',
         ]);
+
+        if ($isFull && $phongTro->tin_dang_id) {
+            TinDang::where('id', $phongTro->tin_dang_id)
+                ->where('trang_thai', 'HIEN_THI')
+                ->update(['trang_thai' => 'AN']);
+        }
     }
 
     public function index(NguoiOPhongIndexRequest $request): JsonResponse
@@ -71,7 +80,7 @@ class NguoiOPhongController
 
         $data = NguoiOPhong::where('phong_tro_id', $request->phong_tro_id)
             ->with('khachHang')
-            ->orderByRaw("CASE WHEN trang_thai = 'DANG_O' THEN 0 ELSE 1 END")
+            ->orderByRaw("CASE WHEN trang_thai IN ('DANG_O', 'BAO_TRA_PHONG') THEN 0 ELSE 1 END")
             ->orderBy('id', 'desc')
             ->get();
 
@@ -95,7 +104,7 @@ class NguoiOPhongController
         }
 
         $currentTenantsCount = NguoiOPhong::where('phong_tro_id', $request->phong_tro_id)
-            ->where('trang_thai', 'DANG_O')
+            ->whereIn('trang_thai', ['DANG_O', 'BAO_TRA_PHONG'])
             ->count();
 
         if ($currentTenantsCount >= $phongTro->suc_chua_toi_da) {
@@ -108,6 +117,21 @@ class NguoiOPhongController
         $soDienThoai = $this->normalizeContact($request->so_dien_thoai);
         $email = $this->normalizeContact($request->email);
         $khachHangId = $this->resolveCustomerId($request->khach_hang_id, $soDienThoai, $email);
+
+        // Không cho thuê trùng 1 phòng bởi 2 bản ghi chính chồng thời gian
+        if ($khachHangId) {
+            $duplicateInSameRoom = NguoiOPhong::where('phong_tro_id', $request->phong_tro_id)
+                ->where('khach_hang_id', $khachHangId)
+                ->whereIn('trang_thai', ['DANG_O', 'BAO_TRA_PHONG'])
+                ->exists();
+
+            if ($duplicateInSameRoom) {
+                return response()->json([
+                    'status' => 0,
+                    'message' => 'Khách hàng này hiện đang ở trong phòng này rồi, không thể thêm trùng bản ghi.',
+                ], 400);
+            }
+        }
 
         $data = NguoiOPhong::create([
             'phong_tro_id' => $request->phong_tro_id,

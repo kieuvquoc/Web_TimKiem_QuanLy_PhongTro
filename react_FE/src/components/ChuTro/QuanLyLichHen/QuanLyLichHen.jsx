@@ -244,17 +244,25 @@ export default function QuanLyLichHen() {
                     <div className="card-actions">
                       {item.trang_thai === "CHO_XAC_NHAN" && (
                         <>
-                          <button 
-                            onClick={() => handleUpdateStatus(item.id, "DA_CHAP_NHAN")}
-                            className="btn-action btn-approve" 
-                            title="Duyệt lịch hẹn"
-                          >
-                            <i className="fa-solid fa-check"></i> Duyệt lịch
-                          </button>
+                          {item.phong_tro?.trang_thai === "HET_PHONG" ? (
+                            <span className="badge bg-danger-subtle text-danger px-2 py-1">
+                              <i className="fa-solid fa-triangle-exclamation me-1"></i>
+                              Phòng đã đủ người
+                            </span>
+                          ) : (
+                            <button 
+                              onClick={() => handleUpdateStatus(item.id, "DA_CHAP_NHAN")}
+                              className="btn-action btn-approve" 
+                              title="Duyệt lịch hẹn"
+                            >
+                              <i className="fa-solid fa-check"></i> Duyệt lịch
+                            </button>
+                          )}
                           
                           <button 
                             onClick={() => {
-                              const reason = window.prompt("Nhập lý do từ chối lịch hẹn:");
+                              const defaultReason = item.phong_tro?.trang_thai === "HET_PHONG" ? "Phòng đã đủ người" : "";
+                              const reason = window.prompt("Nhập lý do từ chối lịch hẹn:", defaultReason);
                               if (reason !== null) {
                                 handleUpdateStatus(item.id, "TU_CHOI", reason);
                               }

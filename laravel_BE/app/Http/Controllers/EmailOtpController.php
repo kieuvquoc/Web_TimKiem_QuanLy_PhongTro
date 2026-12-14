@@ -21,10 +21,10 @@ class EmailOtpController
         $user = User::where('email', $request->email)->first();
 
         if ($request->muc_dich === 'DANG_KY') {
-            $isPendingEmailVerification = $user->trang_thai === 'CHO_XAC_THUC'
-                && self::isPendingEmailVerification($user);
+            $dangChoXacThucEmail = $user->trang_thai === 'CHO_XAC_THUC'
+                && self::dangChoXacThucEmail($user);
 
-            if (! $isPendingEmailVerification) {
+            if (! $dangChoXacThucEmail) {
                 return response()->json([
                     'status' => 0,
                     'message' => 'Email này đã được xác thực trước đó.',
@@ -32,7 +32,7 @@ class EmailOtpController
             }
         }
 
-        $devOtp = self::issueOtpForUser($user, $request->muc_dich, (string) $request->ip());
+        $devOtp = self::taoVaGuiOtpChoNguoiDung($user, $request->muc_dich, (string) $request->ip());
 
         $response = [
             'status' => 1,
@@ -116,10 +116,10 @@ class EmailOtpController
     }
 
     /**
-     * Check whether the user has initiated registration email verification
-     * and has not yet used any DANG_KY OTP.
+     * Kiểm tra xem người dùng đã bắt đầu xác thực email đăng ký
+     * và chưa sử dụng bất kỳ mã OTP DANG_KY nào hay chưa.
      */
-    public static function isPendingEmailVerification(User $user): bool
+    public static function dangChoXacThucEmail(User $user): bool
     {
         $hasRegisterOtp = EmailOtp::where('user_id', $user->id)
             ->where('muc_dich', 'DANG_KY')
@@ -136,10 +136,10 @@ class EmailOtpController
     }
 
     /**
-     * Generate, persist, and email a 6-digit OTP for the given user and purpose.
-     * Returns the raw OTP only when mail delivery fails (dev/test fallback).
+     * Tạo, lưu và gửi email mã OTP 6 chữ số cho người dùng theo mục đích.
+     * Chỉ trả về mã OTP thô khi gửi mail thất bại (dùng cho môi trường dev/test).
      */
-    public static function issueOtpForUser(User $user, string $mucDich, string $ip): ?string
+    public static function taoVaGuiOtpChoNguoiDung(User $user, string $mucDich, string $ip): ?string
     {
         $otpCode = (string) rand(100000, 999999);
 

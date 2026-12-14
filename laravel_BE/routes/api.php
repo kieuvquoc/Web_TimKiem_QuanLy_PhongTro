@@ -115,7 +115,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:ADMIN'])->group(functi
     });
 
     Route::prefix('tin-dang')->group(function () {
-        Route::get('/pending', [TinDangController::class, 'pendingListings']);
+        Route::get('/pending', [TinDangController::class, 'tinDangChoDuyet']);
         Route::post('/change-status', [TinDangController::class, 'changeStatus']);
     });
 
@@ -133,13 +133,13 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:ADMIN'])->group(functi
 Route::middleware('auth:sanctum')->group(function () {
 
     Route::prefix('bao-cao-vi-pham')->group(function () {
-        Route::get('/my-reports', [BaoCaoViPhamController::class, 'myReports']);
+        Route::get('/my-reports', [BaoCaoViPhamController::class, 'baoCaoCuaToi']);
         Route::post('/', [BaoCaoViPhamController::class, 'create']);
     });
 
     Route::prefix('danh-gia')->group(function () {
-        Route::get('/my-reviews', [DanhGiaController::class, 'myReviews']);
-        Route::get('/eligible-listings', [DanhGiaController::class, 'eligibleListings']);
+        Route::get('/my-reviews', [DanhGiaController::class, 'danhGiaCuaToi']);
+        Route::get('/eligible-listings', [DanhGiaController::class, 'tinDangDuDieuKienDanhGia']);
         Route::post('/', [DanhGiaController::class, 'create']);
         Route::delete('/{id}', [DanhGiaController::class, 'delete']);
     });
@@ -152,6 +152,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::prefix('lich-hen-xem-phong')->group(function () {
         Route::get('/', [LichHenXemPhongController::class, 'index']);
+        Route::get('/check-current-stay', [LichHenXemPhongController::class, 'kiemTraPhongDangO']);
         Route::post('/', [LichHenXemPhongController::class, 'create']);
         Route::post('/update-status', [LichHenXemPhongController::class, 'updateStatus']);
     });
@@ -202,8 +203,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::prefix('thong-bao')->group(function () {
         Route::get('/', [ThongBaoController::class, 'index']);
-        Route::post('/read', [ThongBaoController::class, 'read']);
-        Route::post('/read-all', [ThongBaoController::class, 'readAll']);
+        Route::post('/read', [ThongBaoController::class, 'danhDauDaDoc']);
+        Route::post('/read-all', [ThongBaoController::class, 'danhDauTatCaDaDoc']);
     });
 
     Route::prefix('thong-tin-chu-tro')->group(function () {
@@ -212,7 +213,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::prefix('tin-dang')->group(function () {
-        Route::post('/my-listings', [TinDangController::class, 'myListings']);
+        Route::post('/my-listings', [TinDangController::class, 'tinDangCuaToi']);
         Route::post('/', [TinDangController::class, 'create']);
         Route::put('/', [TinDangController::class, 'update']);
         Route::delete('/{id}', [TinDangController::class, 'delete']);
@@ -228,7 +229,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/profile', [UserController::class, 'profile']);
         Route::post('/update-profile', [UserController::class, 'updateProfile']);
         Route::post('/change-password', [UserController::class, 'changePassword']);
-        Route::post('/upgrade-to-host', [UserController::class, 'upgradeToHost']);
+        Route::post('/upgrade-to-host', [UserController::class, 'nangCapLenChuTro']);
     });
 
     Route::prefix('yeu-thich')->group(function () {

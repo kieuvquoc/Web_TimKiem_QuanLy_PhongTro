@@ -18,6 +18,9 @@ class LichHenXemPhongCreateRequest extends FormRequest
             'phong_tro_id' => 'nullable|integer|exists:phong_tro,id',
             'thoi_gian_hen' => 'required|date|after:now',
             'loi_nhan' => 'nullable|string|max:1000',
+            'hanh_dong_thue' => 'nullable|in:THUE_THEM,CHUYEN_DI',
+            'ngay_du_kien_tra_phong' => 'nullable|date|after_or_equal:today|required_if:hanh_dong_thue,CHUYEN_DI',
+            'nguoi_o_phong_id' => 'nullable|integer|exists:nguoi_o_phong,id',
         ];
     }
 

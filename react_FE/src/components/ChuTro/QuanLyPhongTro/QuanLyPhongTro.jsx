@@ -713,17 +713,6 @@ export default function QuanLyPhongTro() {
                   </option>
                 ))}
               </select>
-              {selectedNhaTroId && (
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-danger"
-                  style={{ borderRadius: "8px" }}
-                  title="Chuyển nhà trọ này vào thùng rác"
-                  onClick={handleDeleteHouse}
-                >
-                  <i className="fa-solid fa-trash-can"></i>
-                </button>
-              )}
             </div>
             
             <button 
@@ -806,14 +795,23 @@ export default function QuanLyPhongTro() {
                       </td>
                       <td className="col-status">
                         {room.tin_dang_id === null ? (
-                          <button
-                            onClick={() => navigate(`/chu-tro/dang-tin-phong-tro?phong_tro_id=${room.id}`)}
-                            className="btn-action-publish"
-                            title="Phòng chưa có bài đăng - Click để đăng tin"
-                          >
-                            <i className="fa-solid fa-paper-plane me-1"></i>
-                            Đăng tin
-                          </button>
+                          room.trang_thai === "HET_PHONG" ? (
+                            <span
+                              className="badge bg-secondary"
+                              title="Phòng đã đạt số lượng người ở tối đa"
+                            >
+                              Đã đủ người
+                            </span>
+                          ) : (
+                            <button
+                              onClick={() => navigate(`/chu-tro/dang-tin-phong-tro?phong_tro_id=${room.id}`)}
+                              className="btn-action-publish"
+                              title="Phòng chưa có bài đăng - Click để đăng tin"
+                            >
+                              <i className="fa-solid fa-paper-plane me-1"></i>
+                              Đăng tin
+                            </button>
+                          )
                         ) : (
                           <div className="d-flex align-items-center gap-2">
                             <span className="status-tag status-tag--green">
@@ -847,13 +845,6 @@ export default function QuanLyPhongTro() {
                             onClick={() => handleEditRoom(room)}
                           >
                             <i className="fa-solid fa-pen-to-square"></i>
-                          </button>
-                          <button 
-                            className="btn-icon btn-icon--toggle" 
-                            title={room.trang_thai === "HET_PHONG" ? "Hiện phòng (Trống)" : "Ẩn phòng (Hết phòng)"}
-                            onClick={() => handleToggleRoomStatus(room)}
-                          >
-                            <i className={room.trang_thai === "HET_PHONG" ? "fa-solid fa-eye-slash text-secondary" : "fa-solid fa-eye text-success"}></i>
                           </button>
                           <button 
                             className="btn-icon btn-icon--delete text-danger" 
@@ -1467,12 +1458,14 @@ export default function QuanLyPhongTro() {
                           <td>
                             {tenant.trang_thai === "DANG_O" ? (
                               <span className="badge bg-success">Đang ở</span>
+                            ) : tenant.trang_thai === "BAO_TRA_PHONG" ? (
+                              <span className="badge bg-warning text-dark">Báo trả phòng</span>
                             ) : (
-                              <span className="badge bg-secondary">Đã rời</span>
+                              <span className="badge bg-secondary">Đã rời đi</span>
                             )}
                           </td>
                           <td className="text-end">
-                            {tenant.trang_thai === "DANG_O" && (
+                            {(tenant.trang_thai === "DANG_O" || tenant.trang_thai === "BAO_TRA_PHONG") && (
                               <div className="d-inline-flex gap-1">
                                 <button
                                   className="btn btn-sm btn-outline-warning text-dark py-0 px-2 rounded-pill fw-bold"
@@ -1509,7 +1502,7 @@ export default function QuanLyPhongTro() {
       {/* MODAL THÙNG RÁC (PHÒNG TRỌ & NHÀ TRỌ ĐÃ XÓA MỀM) */}
       {showTrashModal && (
         <div className="custom-modal-overlay">
-          <div className="custom-modal-box modal-lg">
+          <div className="custom-modal-card">
             <div className="custom-modal-header">
               <h5>
                 <i className="fa-solid fa-trash-can text-danger me-2"></i>

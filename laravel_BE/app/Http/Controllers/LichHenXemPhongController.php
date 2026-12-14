@@ -7,7 +7,10 @@ use App\Http\Requests\LichHenXemPhongUpdateStatusRequest;
 use App\Mail\PhanHoiDatLichHenMail;
 use App\Mail\LichHenMail;
 use App\Models\LichHenXemPhong;
+use App\Models\NguoiOPhong;
+use App\Models\ThongBao;
 use App\Models\TinDang;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -43,6 +46,43 @@ class LichHenXemPhongController
         ], 200);
     }
 
+    public function kiemTraPhongDangO(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || $user->vai_tro !== 'KHACH_HANG') {
+            return response()->json([
+                'status' => 1,
+                'has_active_stay' => false,
+                'active_stays' => [],
+            ], 200);
+        }
+
+        $activeStays = NguoiOPhong::forCustomer($user)
+            ->whereIn('trang_thai', ['DANG_O', 'BAO_TRA_PHONG'])
+            ->with(['phongTro.nhaTro'])
+            ->orderBy('id', 'desc')
+            ->get()
+            ->map(function (NguoiOPhong $record) {
+                $phong = $record->phongTro;
+                $nhaTro = $phong?->nhaTro;
+
+                return [
+                    'id' => $record->id,
+                    'phong_tro_id' => $record->phong_tro_id,
+                    'ten_phong' => $phong?->ten_phong ?? ('Phòng #'.$record->phong_tro_id),
+                    'ten_nha_tro' => $nhaTro?->ten_nha_tro ?? '',
+                    'trang_thai' => $record->trang_thai,
+                    'ngay_roi' => $record->ngay_roi?->format('Y-m-d'),
+                ];
+            });
+
+        return response()->json([
+            'status' => 1,
+            'has_active_stay' => $activeStays->isNotEmpty(),
+            'active_stays' => $activeStays,
+        ], 200);
+    }
+
     public function create(LichHenXemPhongCreateRequest $request): JsonResponse
     {
         $user = $request->user();
@@ -53,7 +93,61 @@ class LichHenXemPhongController
             ], 403);
         }
 
+        // Chặn spam/trùng lặp khi khách đã có lịch hẹn CHO_XAC_NHAN hoặc DA_XAC_NHAN
+        $existingAppointmentQuery = LichHenXemPhong::where('khach_hang_id', $user->id)
+            ->whereIn('trang_thai', ['CHO_XAC_NHAN', 'DA_XAC_NHAN'])
+            ->where('tin_dang_id', $request->tin_dang_id);
+
+        if ($request->filled('phong_tro_id')) {
+            $existingAppointmentQuery->where('phong_tro_id', $request->phong_tro_id);
+        }
+
+        if ($existingAppointmentQuery->exists()) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Bạn đã có lịch hẹn đang chờ xác nhận hoặc đã xác nhận cho phòng/tin đăng này rồi.',
+            ], 400);
+        }
+
         $tinDang = TinDang::find($request->tin_dang_id);
+
+        // Nếu khách chọn "Chuyển đi", cập nhật bản ghi NguoiOPhong hiện tại sang BAO_TRA_PHONG
+        // và gửi thông báo riêng tư cho chủ trọ hiện tại (không tiết lộ chủ trọ/phòng mới).
+        if ($request->hanh_dong_thue === 'CHUYEN_DI' && $request->filled('ngay_du_kien_tra_phong')) {
+            $ngayDuKien = Carbon::parse($request->ngay_du_kien_tra_phong);
+            $stayQuery = NguoiOPhong::forCustomer($user)
+                ->whereIn('trang_thai', ['DANG_O', 'BAO_TRA_PHONG'])
+                ->with(['phongTro.nhaTro']);
+
+            if ($request->filled('nguoi_o_phong_id')) {
+                $stayQuery->where('id', $request->nguoi_o_phong_id);
+            }
+
+            $activeStays = $stayQuery->get();
+            foreach ($activeStays as $stay) {
+                $stay->update([
+                    'trang_thai' => 'BAO_TRA_PHONG',
+                    'ngay_roi' => $ngayDuKien->toDateString(),
+                ]);
+
+                $chuTroCuId = $stay->phongTro?->nhaTro?->chu_tro_id;
+                $tenPhongCu = $stay->phongTro?->ten_phong ?? ('Phòng #'.$stay->phong_tro_id);
+                if ($chuTroCuId) {
+                    ThongBao::create([
+                        'user_id' => $chuTroCuId,
+                        'tieu_de' => 'Thông báo dự kiến trả phòng',
+                        'noi_dung' => sprintf(
+                            'Khách %s đã gửi thông báo dự kiến trả phòng %s vào ngày %s.',
+                            $user->ho_ten ?: $stay->ho_ten,
+                            $tenPhongCu,
+                            $ngayDuKien->format('d/m/Y')
+                        ),
+                        'loai_thong_bao' => 'BAO_TRA_PHONG',
+                        'da_doc' => false,
+                    ]);
+                }
+            }
+        }
 
         $data = LichHenXemPhong::create([
             'khach_hang_id' => $user->id,

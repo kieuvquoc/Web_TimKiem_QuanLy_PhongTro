@@ -46,10 +46,7 @@ class AuthController
         $existingUser = User::where('email', $request->email)->first();
         $isUnverifiedRegister = $existingUser
             && $existingUser->trang_thai === 'CHO_XAC_THUC'
-            && EmailOtp::where('user_id', $existingUser->id)
-                ->where('muc_dich', 'DANG_KY')
-                ->whereNull('da_dung_luc')
-                ->exists();
+            && EmailOtpController::isPendingEmailVerification($existingUser);
 
         if ($existingUser && ! $isUnverifiedRegister) {
             return response()->json([
@@ -152,12 +149,7 @@ class AuthController
             ], 403);
         }
 
-        $hasUnverifiedRegisterOtp = EmailOtp::where('user_id', $user->id)
-            ->where('muc_dich', 'DANG_KY')
-            ->whereNull('da_dung_luc')
-            ->exists();
-
-        if ($hasUnverifiedRegisterOtp) {
+        if (EmailOtpController::isPendingEmailVerification($user)) {
             return response()->json([
                 'status' => 0,
                 'message' => 'Tài khoản chưa được xác thực email. Vui lòng kiểm tra email và xác nhận mã OTP.',

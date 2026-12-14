@@ -22,10 +22,7 @@ class EmailOtpController
 
         if ($request->muc_dich === 'DANG_KY') {
             $isPendingEmailVerification = $user->trang_thai === 'CHO_XAC_THUC'
-                && EmailOtp::where('user_id', $user->id)
-                    ->where('muc_dich', 'DANG_KY')
-                    ->whereNull('da_dung_luc')
-                    ->exists();
+                && self::isPendingEmailVerification($user);
 
             if (! $isPendingEmailVerification) {
                 return response()->json([
@@ -116,6 +113,26 @@ class EmailOtpController
                 ? 'Xác thực email thành công! Bạn có thể đăng nhập ngay bây giờ.'
                 : 'Xác nhận mã OTP thành công',
         ], 200);
+    }
+
+    /**
+     * Check whether the user has initiated registration email verification
+     * and has not yet used any DANG_KY OTP.
+     */
+    public static function isPendingEmailVerification(User $user): bool
+    {
+        $hasRegisterOtp = EmailOtp::where('user_id', $user->id)
+            ->where('muc_dich', 'DANG_KY')
+            ->exists();
+
+        if (! $hasRegisterOtp) {
+            return false;
+        }
+
+        return ! EmailOtp::where('user_id', $user->id)
+            ->where('muc_dich', 'DANG_KY')
+            ->whereNotNull('da_dung_luc')
+            ->exists();
     }
 
     /**

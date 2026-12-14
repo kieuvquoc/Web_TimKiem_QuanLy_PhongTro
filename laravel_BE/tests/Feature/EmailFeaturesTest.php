@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\LichHenMail;
 use App\Mail\SendMailQuenMK;
+use App\Mail\SendMailXacThucEmail;
 use App\Models\EmailOtp;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -152,5 +153,52 @@ class EmailFeaturesTest extends TestCase
                    $mail->lichHen->khachHang->ho_ten === 'Tenant User' &&
                    $mail->lichHen->loi_nhan === 'Hello, I want to rent this room.';
         });
+    }
+
+    public function test_login_succeeds_after_resending_and_verifying_register_otp(): void
+    {
+        Mail::fake();
+
+        $registerResponse = $this->postJson('/api/register', [
+            'ho_ten' => 'New Tenant',
+            'email' => 'newtenant@example.com',
+            'so_dien_thoai' => '0912345678',
+            'mat_khau' => 'secret123',
+            'vai_tro' => 'KHACH_HANG',
+        ]);
+        $registerResponse->assertStatus(201);
+
+        $resendResponse = $this->postJson('/api/email-otp/send-otp', [
+            'email' => 'newtenant@example.com',
+            'muc_dich' => 'DANG_KY',
+        ]);
+        $resendResponse->assertStatus(200);
+
+        $latestOtp = null;
+        Mail::assertSent(SendMailXacThucEmail::class, function ($mail) use (&$latestOtp) {
+            if ($mail->hasTo('newtenant@example.com')) {
+                $latestOtp = $mail->data['ma_bi_mat'];
+            }
+
+            return $mail->hasTo('newtenant@example.com');
+        });
+        $this->assertNotNull($latestOtp);
+
+        $verifyResponse = $this->postJson('/api/email-otp/verify-otp', [
+            'email' => 'newtenant@example.com',
+            'otp' => $latestOtp,
+            'muc_dich' => 'DANG_KY',
+        ]);
+        $verifyResponse->assertStatus(200);
+
+        $loginResponse = $this->postJson('/api/login', [
+            'email' => 'newtenant@example.com',
+            'mat_khau' => 'secret123',
+        ]);
+
+        $loginResponse->assertStatus(200)
+            ->assertJson([
+                'status' => 1,
+            ]);
     }
 }

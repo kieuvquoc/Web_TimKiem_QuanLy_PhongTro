@@ -6,6 +6,7 @@ import ContentChuTro from '../layout/ChuTro/ContentChuTro';
 import ContentKhachHang from '../layout/KhachHang/ContentKhachHang';
 
 import DangNhap from '../components/DangNhap/DangNhap';
+import TaiKhoanBiKhoa from '../components/DangNhap/TaiKhoanBiKhoa';
 import DangKy from '../components/KhachHang/DangKy/DangKy';
 import XacThucEmail from '../components/KhachHang/DangKy/XacThucEmail';
 import QuenMatKhau from '../components/Quen_DatLai_MatKhau/QuenMatKhau';
@@ -16,6 +17,7 @@ import ProtectedRoute from '../components/ProtectedRoute';
 import TrangChu from '../components/KhachHang/TrangChu/TrangChu';
 import TimKiem from '../components/KhachHang/TimKiem/TimKiem';
 import QuanLyThongTinKhachHang from '../components/KhachHang/QuanLyThongTinKhachHang/QuanLyThongTinKhachHang';
+import DanhSachLichHen from '../components/KhachHang/DanhSachLichHen/DanhSachLichHen';
 import DatLichHenXemPhong from '../components/KhachHang/DatLichHenXemPhong/DatLichHenXemPhong';
 import BaoCaoViPham from '../components/KhachHang/BaoCaoViPham/BaoCaoViPham';
 import DanhGia from '../components/KhachHang/DanhGia/DanhGia';
@@ -81,11 +83,13 @@ function AppRouter() {
                 <Route path="/khach-hang" element={<ContentKhachHang />}>
                     <Route path="dat-lich-hen-xem-phong" element={<DatLichHenXemPhong />} />
                     <Route path="quan-ly-thong-tin-khach-hang" element={<QuanLyThongTinKhachHang />} />
+                    <Route path="danh-sach-lich-hen" element={<DanhSachLichHen />} />
                     <Route path="danh-gia" element={<DanhGia />} />
                 </Route>
             </Route>
 
             <Route path="/dang-nhap" element={<DangNhap />} />
+            <Route path="/tai-khoan-bi-khoa" element={<TaiKhoanBiKhoa />} />
             <Route path="/dang-ky" element={<DangKy />} />
             <Route path="/xac-thuc-email" element={<XacThucEmail />} />
             <Route path="/quen-mat-khau" element={<QuenMatKhau />} />

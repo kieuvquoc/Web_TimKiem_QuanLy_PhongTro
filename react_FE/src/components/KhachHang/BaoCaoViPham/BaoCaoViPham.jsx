@@ -231,42 +231,41 @@ export default function BaoCaoViPham() {
                   <button
                     type="button"
                     className="btn btn-outline-primary btn-sm"
-                    onClick={() => navigate("/khach-hang/quan-ly-thong-tin-khach-hang")}
+                    onClick={() => navigate("/khach-hang/danh-sach-lich-hen")}
                   >
                     Quay lại danh sách lịch hẹn
                   </button>
                 </div>
               ) : (
-                <div className="d-flex flex-column gap-2">
-                  {eligibleAppointments.map((appt) => (
-                    <div
-                      key={appt.id}
-                      className="p-3 border rounded-3 d-flex justify-content-between align-items-center gap-3"
-                    >
-                      <div>
-                        <div className="fw-bold">
-                          [Mã tin: {appt.tin_dang_id}] {appt.tin_dang?.tieu_de || "Tin đăng phòng trọ"}
-                        </div>
-                        <div className="small text-muted">
-                          {appt.tin_dang?.dia_chi_chi_tiet} • Hẹn lúc:{" "}
-                          {new Date(appt.thoi_gian_hen).toLocaleString("vi-VN")}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-sm text-nowrap"
-                        onClick={() => {
-                          setSelectedAppointment(appt);
-                          if (appt.trang_thai === "DA_CHAP_NHAN") {
-                            setLyDo("CHU_TRO_BOM_HEN");
-                          }
-                        }}
-                      >
-                        <i className="fa-solid fa-flag me-1"></i>
-                        Báo cáo tin này
-                      </button>
-                    </div>
-                  ))}
+                <div>
+                  <label className="report-label fw-semibold mb-2">
+                    Chọn phòng đã đặt lịch hẹn &amp; đi xem để báo cáo
+                  </label>
+                  <select
+                    className="form-select report-input"
+                    value=""
+                    onChange={(e) => {
+                      const appt = eligibleAppointments.find(
+                        (a) => Number(a.id) === Number(e.target.value)
+                      );
+                      if (appt) {
+                        setSelectedAppointment(appt);
+                        if (appt.trang_thai === "DA_CHAP_NHAN") {
+                          setLyDo("CHU_TRO_BOM_HEN");
+                        } else {
+                          setLyDo("SAI_THONG_TIN");
+                        }
+                      }
+                    }}
+                  >
+                    <option value="">-- Chọn phòng trọ đã xem --</option>
+                    {eligibleAppointments.map((appt) => (
+                      <option key={appt.id} value={appt.id}>
+                        [Mã tin: {appt.tin_dang_id}] {appt.tin_dang?.tieu_de || "Tin đăng phòng trọ"} — Hẹn:{" "}
+                        {new Date(appt.thoi_gian_hen).toLocaleString("vi-VN")}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               )}
             </div>

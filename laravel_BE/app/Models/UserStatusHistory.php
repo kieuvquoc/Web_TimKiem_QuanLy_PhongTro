@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class UserStatusHistory extends Model
+{
+    protected $table = 'user_status_history';
+
+    public $timestamps = false;
+
+    protected $fillable = [
+        'user_id',
+        'admin_id',
+        'trang_thai_cu',
+        'trang_thai_moi',
+        'ly_do',
+        'tao_luc',
+    ];
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function admin(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'admin_id');
+    }
+}

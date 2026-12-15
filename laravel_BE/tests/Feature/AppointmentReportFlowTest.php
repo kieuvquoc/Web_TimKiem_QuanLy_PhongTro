@@ -67,6 +67,25 @@ class AppointmentReportFlowTest extends TestCase
         return [$landlord, $customer, $admin, $tinDang];
     }
 
+    public function test_customer_can_only_book_at_least_one_minute_ahead_and_time_is_serialized_in_utc(): void
+    {
+        [, $customer, , $tinDang] = $this->seedUsersAndListing();
+        $this->travelTo(now()->setDate(2026, 12, 15)->setTime(10, 0, 0));
+        Sanctum::actingAs($customer);
+
+        $this->postJson('/api/lich-hen-xem-phong', [
+            'tin_dang_id' => $tinDang->id,
+            'thoi_gian_hen' => '2026-12-15 10:00:59',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('thoi_gian_hen');
+
+        $this->postJson('/api/lich-hen-xem-phong', [
+            'tin_dang_id' => $tinDang->id,
+            'thoi_gian_hen' => '2026-12-15 10:01:00',
+        ])->assertStatus(200)
+            ->assertJsonPath('data.thoi_gian_hen', '2026-12-15T03:01:00.000000Z');
+    }
+
     public function test_landlord_cannot_mark_completed_or_no_show_before_appointment_time(): void
     {
         [$landlord, $customer, , $tinDang] = $this->seedUsersAndListing();

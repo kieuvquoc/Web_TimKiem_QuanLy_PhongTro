@@ -1,7 +1,13 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./DatLichHenXemPhong.css";
+
+const formatLocalDate = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+const formatLocalTime = (date) =>
+  `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 
 export default function DatLichHenXemPhong() {
   const location = useLocation();
@@ -20,6 +26,7 @@ export default function DatLichHenXemPhong() {
   // Form inputs
   const [ngayHen, setNgayHen] = useState("");
   const [gioHen, setGioHen] = useState("");
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [soNguoi, setSoNguoi] = useState(1);
   const [hinhThucLienHe, setHinhThucLienHe] = useState("Gọi điện thoại");
   const [loiNhan, setLoiNhan] = useState("");
@@ -32,6 +39,19 @@ export default function DatLichHenXemPhong() {
   const [activeStays, setActiveStays] = useState([]);
   const [hanhDongThue, setHanhDongThue] = useState(""); // "THUE_THEM" | "CHUYEN_DI"
   const [ngayDuKienTraPhong, setNgayDuKienTraPhong] = useState("");
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 10000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const minimumAppointment = new Date(nowMs + 60000);
+  if (minimumAppointment.getSeconds() || minimumAppointment.getMilliseconds()) {
+    minimumAppointment.setMinutes(minimumAppointment.getMinutes() + 1);
+  }
+  minimumAppointment.setSeconds(0, 0);
+  const minimumAppointmentDate = formatLocalDate(minimumAppointment);
+  const minimumAppointmentTime = formatLocalTime(minimumAppointment);
 
   useEffect(() => {
     if (!token) return;
@@ -64,10 +84,10 @@ export default function DatLichHenXemPhong() {
 
     // Combine date and time
     const thoiGianHen = `${ngayHen} ${gioHen}:00`;
+    const selectedAppointment = new Date(`${ngayHen}T${gioHen}:00`);
 
-    // Basic date validation
-    if (new Date(thoiGianHen) <= new Date()) {
-      setError("Thời gian hẹn phải ở tương lai.");
+    if (selectedAppointment.getTime() < Date.now() + 60000) {
+      setError("Thời gian hẹn phải sau thời điểm hiện tại ít nhất 1 phút.");
       return;
     }
 
@@ -292,6 +312,7 @@ export default function DatLichHenXemPhong() {
                   <input
                     type="date"
                     className="form-control appointment-input"
+                    min={minimumAppointmentDate}
                     value={ngayHen}
                     onChange={(e) => setNgayHen(e.target.value)}
                     required
@@ -303,6 +324,7 @@ export default function DatLichHenXemPhong() {
                   <input
                     type="time"
                     className="form-control appointment-input"
+                    min={ngayHen === minimumAppointmentDate ? minimumAppointmentTime : undefined}
                     value={gioHen}
                     onChange={(e) => setGioHen(e.target.value)}
                     required

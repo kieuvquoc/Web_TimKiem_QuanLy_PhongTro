@@ -7,9 +7,11 @@ use App\Http\Requests\DanhGiaIndexRequest;
 use App\Models\DanhGia;
 use App\Models\NguoiOPhong;
 use App\Models\TinDang;
+use App\Models\User;
 use App\Mail\DanhGiaTinDangMail;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -39,16 +41,23 @@ class DanhGiaController
             ], 403);
         }
 
-        // Lấy danh sách ID nhà trọ liên kết với tin đăng
-        $nhaTroIds = \App\Models\PhongTro::where('tin_dang_id', $request->tin_dang_id)
-            ->pluck('nha_tro_id')
-            ->unique();
+        return DB::transaction(function () use ($request, $user): JsonResponse {
+        $activeCustomer = User::query()->lockForUpdate()->find($user->id);
+        if (! $activeCustomer || $activeCustomer->trang_thai !== 'HOAT_DONG') {
+            return response()->json([
+                'status' => 0,
+                'code' => 'ACCOUNT_LOCKED',
+                'message' => 'Tài khoản đã bị khóa.',
+                'ly_do_khoa' => $activeCustomer?->ly_do_khoa,
+            ], 403);
+        }
 
-        // Kiểm tra xem user có đã từng thuê phòng và đã rời đi (DA_ROI) thuộc nhà trọ/phòng trọ của tin đăng này hay không
+        $user = $activeCustomer;
+
         $hasRentedAndLeft = NguoiOPhong::forCustomer($user)
             ->where('trang_thai', 'DA_ROI')
-            ->whereHas('phongTro', function ($query) use ($nhaTroIds) {
-                $query->whereIn('nha_tro_id', $nhaTroIds);
+            ->whereHas('phongTro', function ($query) use ($request) {
+                $query->where('tin_dang_id', $request->tin_dang_id);
             })->exists();
 
         if (! $hasRentedAndLeft) {
@@ -56,6 +65,11 @@ class DanhGiaController
                 'status' => 0,
                 'message' => 'Bạn phải là người đã từng thuê phòng thuộc nhà trọ/phòng trọ của tin đăng này và đã dọn đi mới được đánh giá',
             ], 403);
+        }
+
+        $tinDang = TinDang::with('chuTro')->lockForUpdate()->find($request->tin_dang_id);
+        if (! $tinDang) {
+            return response()->json(['status' => 0, 'message' => 'Không tìm thấy tin đăng.'], 404);
         }
 
         $alreadyReviewed = DanhGia::where('khach_hang_id', $user->id)
@@ -78,7 +92,6 @@ class DanhGiaController
         ]);
 
         // Tính toán lại điểm đánh giá trung bình của TinDang
-        $tinDang = TinDang::with('chuTro')->find($request->tin_dang_id);
         $totalStars = DanhGia::where('tin_dang_id', $request->tin_dang_id)
             ->where('trang_thai', 'HIEN_THI')
             ->sum('so_sao');
@@ -106,6 +119,7 @@ class DanhGiaController
             'data' => $data,
             'message' => 'Đánh giá bài đăng thành công',
         ], 200);
+        });
     }
 
     public function delete(Request $request, string $id): JsonResponse
@@ -187,38 +201,22 @@ class DanhGiaController
             ->get();
 
         $phongIds = $stayedRecords->pluck('phong_tro_id')->unique();
-
-        $nhaTroIds = $stayedRecords
-            ->map(fn ($record) => $record->phongTro?->nha_tro_id)
-            ->filter()
-            ->unique();
-
         $reviewedListingIds = DanhGia::where('khach_hang_id', $user->id)
             ->pluck('tin_dang_id')
             ->all();
 
         // Tìm các tin đăng tương ứng với phòng hoặc nhà trọ đó
         $listings = TinDang::with('phongTros')
-            ->where(function ($query) use ($phongIds, $nhaTroIds) {
-                $query->whereHas('phongTros', function ($q) use ($phongIds, $nhaTroIds) {
-                    $q->whereIn('id', $phongIds)
-                        ->orWhereIn('nha_tro_id', $nhaTroIds);
-                });
+            ->whereHas('phongTros', function ($query) use ($phongIds) {
+                $query->whereIn('id', $phongIds);
             })
             ->get()
             ->map(function ($listing) use ($stayedRecords, $reviewedListingIds) {
-                $listingNhaTroIds = $listing->phongTros->pluck('nha_tro_id')->filter()->unique();
                 $listingPhongIds = $listing->phongTros->pluck('id')->filter()->unique();
 
                 $matchingRooms = $stayedRecords
-                    ->filter(function ($record) use ($listingPhongIds, $listingNhaTroIds) {
-                        $phong = $record->phongTro;
-                        if (! $phong) {
-                            return false;
-                        }
-
-                        return $listingPhongIds->contains($phong->id)
-                            || $listingNhaTroIds->contains($phong->nha_tro_id);
+                    ->filter(function ($record) use ($listingPhongIds) {
+                        return $listingPhongIds->contains($record->phong_tro_id);
                     })
                     ->map(function ($record) {
                         $phong = $record->phongTro;

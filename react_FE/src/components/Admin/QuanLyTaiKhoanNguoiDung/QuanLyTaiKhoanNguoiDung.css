@@ -297,6 +297,15 @@
   background: #ef4444;
 }
 
+.qltk-status.pending {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.qltk-status.pending span {
+  background: #f59e0b;
+}
+
 .qltk-actions {
   display: flex;
   align-items: center;

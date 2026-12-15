@@ -6,8 +6,11 @@ use App\Http\Requests\BaoCaoViPhamCreateRequest;
 use App\Http\Requests\BaoCaoViPhamUpdateStatusRequest;
 use App\Models\BaoCaoViPham;
 use App\Models\LichHenXemPhong;
+use App\Models\ThongBao;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BaoCaoViPhamController
 {
@@ -69,6 +72,18 @@ class BaoCaoViPhamController
             ], 403);
         }
 
+        return DB::transaction(function () use ($request, $user): JsonResponse {
+        $activeCustomer = User::query()->lockForUpdate()->find($user->id);
+        if (! $activeCustomer || $activeCustomer->trang_thai !== 'HOAT_DONG') {
+            return response()->json([
+                'status' => 0,
+                'code' => 'ACCOUNT_LOCKED',
+                'message' => 'Tài khoản đã bị khóa.',
+                'ly_do_khoa' => $activeCustomer?->ly_do_khoa,
+            ], 403);
+        }
+
+        $user = $activeCustomer;
         $lichHen = LichHenXemPhong::find($request->lich_hen_id);
         if (! $lichHen || (int) $lichHen->khach_hang_id !== (int) $user->id) {
             return response()->json([
@@ -120,6 +135,7 @@ class BaoCaoViPhamController
             'data' => $data,
             'message' => 'Báo cáo vi phạm đã được gửi lên hệ thống',
         ], 200);
+        });
     }
 
     public function updateStatus(BaoCaoViPhamUpdateStatusRequest $request): JsonResponse
@@ -144,6 +160,27 @@ class BaoCaoViPhamController
             $report->tinDang->update([
                 'trang_thai' => 'AN_HIEN_THI',
             ]);
+
+            $pendingAppointments = LichHenXemPhong::where('tin_dang_id', $report->tinDang->id)
+                ->whereIn('trang_thai', ['CHO_XAC_NHAN', 'DA_CHAP_NHAN'])
+                ->get();
+
+            foreach ($pendingAppointments as $appt) {
+                $appt->update([
+                    'trang_thai' => 'TU_CHOI',
+                    'ly_do_tu_choi' => 'Tin đăng đã bị ẩn do vi phạm quy định',
+                ]);
+
+                if ($appt->khach_hang_id) {
+                    ThongBao::create([
+                        'user_id' => $appt->khach_hang_id,
+                        'tieu_de' => 'Lịch hẹn xem phòng đã bị hủy',
+                        'noi_dung' => "Tin đăng [{$report->tinDang->id}] {$report->tinDang->tieu_de} đã bị quản trị viên ẩn hiển thị do vi phạm quy định. Lịch hẹn #{$appt->id} của bạn đã được tự động hủy.",
+                        'loai' => 'LICH_HEN',
+                        'da_doc' => 0,
+                    ]);
+                }
+            }
         }
 
         $report->load(['nguoiBaoCao', 'tinDang.chuTro', 'nguoiXuLy', 'lichHen']);

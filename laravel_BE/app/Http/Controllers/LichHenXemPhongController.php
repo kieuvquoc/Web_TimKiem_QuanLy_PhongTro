@@ -8,13 +8,16 @@ use App\Mail\PhanHoiDatLichHenMail;
 use App\Mail\LichHenMail;
 use App\Models\LichHenXemPhong;
 use App\Models\NguoiOPhong;
+use App\Models\PhongTro;
 use App\Models\ThongBao;
 use App\Models\TinDang;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
 
 class LichHenXemPhongController
 {
@@ -93,9 +96,53 @@ class LichHenXemPhongController
             ], 403);
         }
 
-        // Chặn spam/trùng lặp khi khách đã có lịch hẹn CHO_XAC_NHAN hoặc DA_XAC_NHAN
+        // Chặn spam/trùng lặp khi khách đã có lịch hẹn CHO_XAC_NHAN hoặc DA_CHAP_NHAN
+        return DB::transaction(function () use ($request, $user): JsonResponse {
+        $activeCustomer = User::query()->lockForUpdate()->find($user->id);
+        if (! $activeCustomer || $activeCustomer->trang_thai !== 'HOAT_DONG') {
+            return response()->json([
+                'status' => 0,
+                'code' => 'ACCOUNT_LOCKED',
+                'message' => 'Tài khoản đã bị khóa.',
+                'ly_do_khoa' => $activeCustomer?->ly_do_khoa,
+            ], 403);
+        }
+
+        $listingSnapshot = TinDang::find($request->tin_dang_id);
+        if (! $listingSnapshot) {
+            return response()->json(['status' => 0, 'message' => 'Không tìm thấy tin đăng.'], 404);
+        }
+
+        $landlord = User::query()->lockForUpdate()->find($listingSnapshot->chu_tro_id);
+        $tinDang = TinDang::query()->lockForUpdate()->find($request->tin_dang_id);
+
+        if (! $landlord || $landlord->trang_thai !== 'HOAT_DONG'
+            || ! $tinDang || $tinDang->trang_thai !== 'HIEN_THI'
+            || $tinDang->bi_khoa_do_chu_tro) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Tin đăng không còn nhận lịch hẹn hoặc chủ trọ đang tạm ngưng hoạt động.',
+            ], 409);
+        }
+
+        if ($request->filled('phong_tro_id')) {
+            $room = PhongTro::query()
+                ->whereKey($request->phong_tro_id)
+                ->where('tin_dang_id', $tinDang->id)
+                ->where('trang_thai', 'CON_TRONG')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $room) {
+                return response()->json([
+                    'status' => 0,
+                    'message' => 'Phòng không thuộc tin đăng này hoặc hiện không còn trống.',
+                ], 409);
+            }
+        }
+
         $existingAppointmentQuery = LichHenXemPhong::where('khach_hang_id', $user->id)
-            ->whereIn('trang_thai', ['CHO_XAC_NHAN', 'DA_XAC_NHAN'])
+            ->whereIn('trang_thai', ['CHO_XAC_NHAN', 'DA_CHAP_NHAN'])
             ->where('tin_dang_id', $request->tin_dang_id);
 
         if ($request->filled('phong_tro_id')) {
@@ -108,8 +155,6 @@ class LichHenXemPhongController
                 'message' => 'Bạn đã có lịch hẹn đang chờ xác nhận hoặc đã xác nhận cho phòng/tin đăng này rồi.',
             ], 400);
         }
-
-        $tinDang = TinDang::find($request->tin_dang_id);
 
         // Nếu khách chọn "Chuyển đi", cập nhật bản ghi NguoiOPhong hiện tại sang BAO_TRA_PHONG
         // và gửi thông báo riêng tư cho chủ trọ hiện tại (không tiết lộ chủ trọ/phòng mới).
@@ -175,6 +220,7 @@ class LichHenXemPhongController
             'data' => $data,
             'message' => 'Đặt lịch hẹn thành công, vui lòng chờ chủ trọ xác nhận',
         ], 200);
+        });
     }
 
     public function updateStatus(LichHenXemPhongUpdateStatusRequest $request): JsonResponse

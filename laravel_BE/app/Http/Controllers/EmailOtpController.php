@@ -52,6 +52,19 @@ class EmailOtpController
     {
         $user = User::where('email', $request->email)->first();
 
+        // OTP verification must never be a back door for reopening an account
+        // that an administrator locked or removed.
+        if ($request->muc_dich === 'DANG_KY' && $user && in_array($user->trang_thai, ['BI_KHOA', 'DA_XOA'], true)) {
+            return response()->json([
+                'status' => 0,
+                'code' => $user->trang_thai === 'BI_KHOA' ? 'ACCOUNT_LOCKED' : 'ACCOUNT_DELETED',
+                'ly_do_khoa' => $user->trang_thai === 'BI_KHOA' ? $user->ly_do_khoa : null,
+                'message' => $user->trang_thai === 'BI_KHOA'
+                    ? 'Tài khoản đang bị khóa.'
+                    : 'Tài khoản đã bị xóa.',
+            ], 403);
+        }
+
         $otpRecord = EmailOtp::where('user_id', $user->id)
             ->where('muc_dich', $request->muc_dich)
             ->whereNull('da_dung_luc')
@@ -87,8 +100,10 @@ class EmailOtpController
         ]);
 
         if ($request->muc_dich === 'DANG_KY') {
-            $user->trang_thai = $user->vai_tro === 'CHU_TRO' ? 'CHO_XAC_THUC' : 'HOAT_DONG';
-            $user->save();
+            if ($user->trang_thai === 'CHO_XAC_THUC') {
+                $user->trang_thai = $user->vai_tro === 'CHU_TRO' ? 'CHO_XAC_THUC' : 'HOAT_DONG';
+                $user->save();
+            }
 
             // Tự động liên kết các bản ghi người ở phòng trước đó khớp SĐT hoặc Email của tài khoản mới xác thực
             $phone = trim((string) $user->so_dien_thoai);

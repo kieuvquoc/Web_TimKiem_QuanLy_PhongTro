@@ -157,6 +157,8 @@ class AuthController
         if ($user->trang_thai === 'BI_KHOA') {
             return response()->json([
                 'status' => 0,
+                'code' => 'ACCOUNT_LOCKED',
+                'ly_do_khoa' => $user->ly_do_khoa,
                 'message' => 'Tài khoản này hiện đang bị khóa: '.($user->ly_do_khoa ?? 'Không có lý do cụ thể'),
             ], 403);
         }

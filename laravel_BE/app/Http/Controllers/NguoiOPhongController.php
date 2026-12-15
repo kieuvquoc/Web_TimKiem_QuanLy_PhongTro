@@ -110,7 +110,7 @@ class NguoiOPhongController
         if ($currentTenantsCount >= $phongTro->suc_chua_toi_da) {
             return response()->json([
                 'status' => 0,
-                'message' => 'Phòng trọ này đã đạt sức chứa tối đa',
+                'message' => 'Phòng trọ này đã đạt sức chứa tối đa, cần sửa số lượng người tối đa mới có thể thêm người vào.',
             ], 400);
         }
 

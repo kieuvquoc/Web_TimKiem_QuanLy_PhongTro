@@ -13,7 +13,20 @@ export default function Menu() {
             borderBottom: isActive ? '2px solid #2563eb' : '2px solid transparent'
           })}
         >
-          <i className="fa-solid fa-user me-2"></i>Thông tin cá nhân & Lịch hẹn
+          <i className="fa-solid fa-user me-2"></i>Thông tin cá nhân
+        </NavLink>
+      </li>
+      <li>
+        <NavLink 
+          to="/khach-hang/danh-sach-lich-hen" 
+          className={({ isActive }) => `text-decoration-none fw-semibold py-2 px-1 ${isActive ? 'text-primary' : 'text-secondary'}`}
+          style={({ isActive }) => ({
+            display: 'inline-block',
+            transition: 'all 0.2s ease',
+            borderBottom: isActive ? '2px solid #2563eb' : '2px solid transparent'
+          })}
+        >
+          <i className="fa-solid fa-calendar-check me-2"></i>Danh sách lịch hẹn
         </NavLink>
       </li>
       <li>

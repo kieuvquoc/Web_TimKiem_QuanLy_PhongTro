@@ -19,6 +19,10 @@ class TinDangController
     public function index(Request $request): JsonResponse
     {
         $query = TinDang::where('trang_thai', 'HIEN_THI')
+            ->where('bi_khoa_do_chu_tro', false)
+            ->whereHas('chuTro', function ($owner) {
+                $owner->where('trang_thai', 'HOAT_DONG');
+            })
             ->where(function ($q) {
                 $q->whereDoesntHave('phongTros')
                     ->orWhereHas('phongTros', function ($p) {
@@ -272,6 +276,22 @@ class TinDangController
         }
 
         $tinDang = TinDang::find($request->id);
+
+        if (! $tinDang) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Không tìm thấy tin đăng.',
+            ], 404);
+        }
+
+        if ($request->trang_thai === 'HIEN_THI'
+            && $tinDang->chuTro?->trang_thai !== 'HOAT_DONG') {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Không thể hiển thị tin đăng khi tài khoản chủ trọ chưa hoạt động.',
+            ], 422);
+        }
+
         $tinDang->trang_thai = $request->trang_thai;
         $tinDang->duyet_boi = $admin->id;
         $tinDang->duyet_luc = now();
@@ -304,6 +324,11 @@ class TinDangController
     public function show(string $id): JsonResponse
     {
         $tinDang = TinDang::with(['tinhThanh', 'quanHuyen', 'phuongXa', 'hinhAnhs', 'tienIchs', 'phongTros', 'chuTro'])
+            ->where('trang_thai', 'HIEN_THI')
+            ->where('bi_khoa_do_chu_tro', false)
+            ->whereHas('chuTro', function ($owner) {
+                $owner->where('trang_thai', 'HOAT_DONG');
+            })
             ->find($id);
 
         if (! $tinDang) {

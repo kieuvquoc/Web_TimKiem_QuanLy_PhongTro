@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Http\Requests\PhongTroCreateRequest;
 use App\Http\Requests\PhongTroIndexRequest;
 use App\Http\Requests\PhongTroUpdateRequest;
+use App\Models\LichHenXemPhong;
+use App\Models\NguoiOPhong;
 use App\Models\NhaTro;
 use App\Models\PhongTro;
+use App\Models\ThongBao;
 use App\Models\TinDang;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -77,11 +80,24 @@ class PhongTroController
             ], 403);
         }
 
+        $currentTenantsCount = NguoiOPhong::where('phong_tro_id', $phongTro->id)
+            ->whereIn('trang_thai', ['DANG_O', 'BAO_TRA_PHONG'])
+            ->count();
+
+        if ((int) $request->suc_chua_toi_da < $currentTenantsCount) {
+            return response()->json([
+                'status' => 0,
+                'message' => "Số lượng người tối đa ({$request->suc_chua_toi_da}) không được thấp hơn số người đang ở hiện tại ({$currentTenantsCount}).",
+            ], 400);
+        }
+
+        $isFull = $currentTenantsCount >= (int) $request->suc_chua_toi_da;
+
         $phongTro->update([
             'ten_phong' => $request->ten_phong,
             'gia_thue' => $request->gia_thue,
             'dien_tich' => $request->dien_tich,
-            'trang_thai' => $request->trang_thai,
+            'trang_thai' => $isFull ? 'DA_THUE' : $request->trang_thai,
             'suc_chua_toi_da' => $request->suc_chua_toi_da,
             'gioi_tinh_duoc_thue' => $request->gioi_tinh_duoc_thue,
             'tinh_trang_noi_that' => $request->tinh_trang_noi_that,
@@ -90,7 +106,7 @@ class PhongTroController
             'tien_ich_ids' => $request->tien_ich_ids,
         ]);
 
-        // Nếu phòng trọ đã được đăng tin, đồng bộ thông tin sang TinDang và chuyển trạng thái về chờ admin duyệt lại
+        // Nếu phòng trọ đã được đăng tin, đồng bộ thông tin sang TinDang
         if ($phongTro->tin_dang_id) {
             $tinDang = TinDang::find($phongTro->tin_dang_id);
             if ($tinDang) {
@@ -98,7 +114,7 @@ class PhongTroController
                     'gia_thue_min' => $request->gia_thue,
                     'dien_tich_min' => $request->dien_tich,
                     'tinh_trang_noi_that' => $request->tinh_trang_noi_that,
-                    'trang_thai' => 'CHO_XU_LY',
+                    'trang_thai' => $isFull ? 'AN_HIEN_THI' : 'CHO_XU_LY',
                 ];
                 if ($request->filled('anh_dai_dien')) {
                     $tinDangData['anh_dai_dien'] = $request->anh_dai_dien;
@@ -107,6 +123,30 @@ class PhongTroController
 
                 if ($request->has('tien_ich_ids')) {
                     $tinDang->tienIchs()->sync(array_map('intval', $request->tien_ich_ids ?? []));
+                }
+
+                $pendingAppointments = LichHenXemPhong::where('tin_dang_id', $tinDang->id)
+                    ->whereIn('trang_thai', ['CHO_XAC_NHAN', 'DA_CHAP_NHAN'])
+                    ->get();
+
+                foreach ($pendingAppointments as $appt) {
+                    if ($isFull) {
+                        $appt->update([
+                            'trang_thai' => 'TU_CHOI',
+                            'ly_do_tu_choi' => 'Phòng đã đủ số lượng người ở',
+                        ]);
+                    }
+                    if ($appt->khach_hang_id) {
+                        ThongBao::create([
+                            'user_id' => $appt->khach_hang_id,
+                            'tieu_de' => $isFull ? 'Lịch hẹn đã bị hủy do phòng đủ người' : 'Phòng trọ đã cập nhật thông tin',
+                            'noi_dung' => $isFull
+                                ? "Phòng trọ [{$tinDang->id}] {$tinDang->tieu_de} đã đủ số lượng người ở. Lịch hẹn #{$appt->id} của bạn đã được hủy."
+                                : "Phòng trọ [{$tinDang->id}] {$tinDang->tieu_de} vừa cập nhật thông tin và đang chờ quản trị viên duyệt lại.",
+                            'loai' => 'LICH_HEN',
+                            'da_doc' => 0,
+                        ]);
+                    }
                 }
             }
         }

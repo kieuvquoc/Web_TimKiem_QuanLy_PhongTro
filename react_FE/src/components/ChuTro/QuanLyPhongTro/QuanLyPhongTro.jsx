@@ -327,8 +327,9 @@ export default function QuanLyPhongTro() {
     .then(res => {
       if (res.data.status === 1) {
         const filtered = res.data.data.filter(
-          appt => appt.phong_tro_id === room.id && 
-          (appt.trang_thai === "DA_HOAN_THANH" || appt.trang_thai === "DA_CHAP_NHAN" || appt.trang_thai === "DA_XAC_NHAN" || appt.trang_thai === "CHO_XAC_NHAN")
+          appt => Number(appt.phong_tro_id || appt.tin_dang?.phong_tro_id) === Number(room.id) &&
+          appt.trang_thai === "DA_HOAN_THANH" &&
+          !appt.bao_cao_vi_pham
         );
         setAppointments(filtered);
       }

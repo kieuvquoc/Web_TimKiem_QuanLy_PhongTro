@@ -74,7 +74,7 @@ Route::prefix('goi-dich-vu')->group(function () {
 // ==================== 2. ADMIN ROUTES ====================================
 // =========================================================================
 
-Route::prefix('admin')->middleware(['auth:sanctum', 'role:ADMIN'])->group(function () {
+Route::prefix('admin')->middleware(['auth:sanctum', 'account.active', 'role:ADMIN'])->group(function () {
 
     Route::prefix('bao-cao-vi-pham')->group(function () {
         Route::get('/', [BaoCaoViPhamController::class, 'index']);
@@ -85,16 +85,16 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:ADMIN'])->group(functi
         Route::get('/', [ChuTroController::class, 'index']);
         Route::post('/', [ChuTroController::class, 'create']);
         Route::put('/', [ChuTroController::class, 'update']);
-        Route::delete('/{id}', [ChuTroController::class, 'delete']);
-        Route::post('/change-status', [ChuTroController::class, 'changeStatus']);
+        Route::delete('/{id}', [UserController::class, 'adminDestroy']);
+        Route::post('/change-status', [UserController::class, 'changeStatusLegacy']);
     });
 
     Route::prefix('khach-hang')->group(function () {
         Route::get('/', [KhachHangController::class, 'index']);
         Route::post('/', [KhachHangController::class, 'store']);
         Route::put('/', [KhachHangController::class, 'update']);
-        Route::delete('/{id}', [KhachHangController::class, 'destroy']);
-        Route::post('/change-status', [KhachHangController::class, 'changeStatus']);
+        Route::delete('/{id}', [UserController::class, 'adminDestroy']);
+        Route::post('/change-status', [UserController::class, 'changeStatusLegacy']);
         Route::post('/tim-so-dien-thoai', [KhachHangController::class, 'timSoDienThoai']);
     });
 
@@ -121,7 +121,9 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:ADMIN'])->group(functi
 
     Route::prefix('user')->group(function () {
         Route::get('/', [UserController::class, 'index']);
-        Route::delete('/{id}', [UserController::class, 'destroy']);
+        Route::get('/{id}/lock-impact', [UserController::class, 'lockImpact']);
+        Route::post('/{id}/change-status', [UserController::class, 'adminChangeStatus']);
+        Route::delete('/{id}', [UserController::class, 'adminDestroy']);
     });
 
 });
@@ -130,7 +132,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:ADMIN'])->group(functi
 // ==================== 3. AUTHENTICATED USER ROUTES =======================
 // =========================================================================
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'account.active'])->group(function () {
 
     Route::prefix('bao-cao-vi-pham')->group(function () {
         Route::get('/my-reports', [BaoCaoViPhamController::class, 'baoCaoCuaToi']);

@@ -6,6 +6,7 @@ use App\Http\Requests\ChuTroChangeStatusRequest;
 use App\Http\Requests\ChuTroCreateRequest;
 use App\Http\Requests\ChuTroUpdateRequest;
 use App\Models\User;
+use App\Services\AdminUserStatusService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -44,15 +45,18 @@ class ChuTroController
         ], 200);
     }
 
-    public function update(ChuTroUpdateRequest $request): JsonResponse
+    public function update(ChuTroUpdateRequest $request, AdminUserStatusService $statusService): JsonResponse
     {
+        $statusService->change($request->user(), (int) $request->id, [
+            'trang_thai' => $request->trang_thai,
+            'ly_do_khoa' => $request->ly_do_khoa,
+        ]);
+
         $updateData = [
             'ho_ten' => $request->ho_ten,
             'email' => $request->email,
             'so_dien_thoai' => $request->so_dien_thoai,
             'avatar_url' => $request->avatar_url,
-            'trang_thai' => $request->trang_thai,
-            'ly_do_khoa' => $request->ly_do_khoa,
         ];
 
         if ($request->filled('mat_khau')) {
@@ -92,7 +96,7 @@ class ChuTroController
         ], 200);
     }
 
-    public function changeStatus(ChuTroChangeStatusRequest $request): JsonResponse
+    public function changeStatus(ChuTroChangeStatusRequest $request, AdminUserStatusService $statusService): JsonResponse
     {
         $data = User::where('id', $request->id)
             ->where('vai_tro', 'CHU_TRO')
@@ -105,13 +109,7 @@ class ChuTroController
             ], 404);
         }
 
-        $data->trang_thai = $request->trang_thai;
-        if ($request->trang_thai === 'BI_KHOA') {
-            $data->ly_do_khoa = $request->ly_do_khoa;
-        } else {
-            $data->ly_do_khoa = null;
-        }
-        $data->save();
+        $data = $statusService->change($request->user(), (int) $data->id, $request->validated());
 
         return response()->json([
             'status' => 1,

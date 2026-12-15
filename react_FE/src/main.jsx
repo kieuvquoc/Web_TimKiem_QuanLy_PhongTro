@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
+import { installAccountLockInterceptor } from './auth/accountLockInterceptor.js'
+
+installAccountLockInterceptor();
 
 import './assets/js/jquery.min.js';
 import './assets/js/bootstrap.bundle.min.js';

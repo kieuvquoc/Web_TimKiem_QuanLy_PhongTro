@@ -29,6 +29,7 @@ export default function DangNhap() {
 
       if (response.data.status === 1) {
         const { access_token, data } = response.data;
+        sessionStorage.removeItem("accountLockReason");
         // Save auth details to localStorage
         localStorage.setItem("token", access_token);
         localStorage.setItem("role", data.vai_tro); // Expected values: 'ADMIN', 'CHU_TRO', 'KHACH_HANG'

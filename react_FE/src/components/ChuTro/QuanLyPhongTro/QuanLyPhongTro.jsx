@@ -320,16 +320,25 @@ export default function QuanLyPhongTro() {
     .catch(err => console.error("Lỗi lấy thông tin người ở:", err))
     .finally(() => setLoadingNguoiOs(false));
 
-    // Fetch viewing appointments for this room (completed, approved, or pending)
+    // Only completed appointments without a report can be added as tenants.
     axios.get("http://127.0.0.1:8000/api/lich-hen-xem-phong", {
       headers: { Authorization: `Bearer ${token}` }
     })
     .then(res => {
       if (res.data.status === 1) {
         const filtered = res.data.data.filter(
-          appt => Number(appt.phong_tro_id || appt.tin_dang?.phong_tro_id) === Number(room.id) &&
-          appt.trang_thai === "DA_HOAN_THANH" &&
-          !appt.bao_cao_vi_pham
+          appt => {
+            const linkedRooms = appt.tin_dang?.phong_tros || [];
+            const appointmentRoomIds = appt.phong_tro_id
+              ? [Number(appt.phong_tro_id)]
+              : linkedRooms.length === 1
+                ? [Number(linkedRooms[0].id)]
+                : [];
+
+            return appointmentRoomIds.includes(Number(room.id)) &&
+              appt.trang_thai === "DA_HOAN_THANH" &&
+              !appt.bao_cao_vi_pham;
+          }
         );
         setAppointments(filtered);
       }
@@ -805,7 +814,11 @@ export default function QuanLyPhongTro() {
                             </span>
                           ) : (
                             <button
-                              onClick={() => navigate(`/chu-tro/dang-tin-phong-tro?phong_tro_id=${room.id}`)}
+                              onClick={() =>
+                                navigate(
+                                  `/chu-tro/quan-ly-tin-dang?phong_tro_id=${room.id}`
+                                )
+                              }
                               className="btn-action-publish"
                               title="Phòng chưa có bài đăng - Click để đăng tin"
                             >
@@ -1317,8 +1330,8 @@ export default function QuanLyPhongTro() {
                     
                     {/* PANEL CHỌN TỪ LỊCH HẸN */}
                     <div className="col-md-6 border-end text-start">
-                      <h6 className="fw-bold text-success mb-2 small"><i className="fa-solid fa-calendar-check me-1"></i>Chọn từ lịch hẹn đã duyệt/chờ</h6>
-                      <p className="text-muted" style={{ fontSize: "11px" }}>Danh sách khách đặt lịch hẹn xem phòng này:</p>
+                      <h6 className="fw-bold text-success mb-2 small"><i className="fa-solid fa-calendar-check me-1"></i>Chọn khách đã xem phòng, chưa báo cáo</h6>
+                      <p className="text-muted" style={{ fontSize: "11px" }}>Khách có lịch hẹn đã hoàn thành với phòng này:</p>
                       <div style={{ maxHeight: "200px", overflowY: "auto" }} className="pe-2">
                         {appointments.length === 0 ? (
                           <div className="text-center py-3 bg-white rounded border">

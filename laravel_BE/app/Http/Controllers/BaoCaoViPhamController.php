@@ -73,68 +73,68 @@ class BaoCaoViPhamController
         }
 
         return DB::transaction(function () use ($request, $user): JsonResponse {
-        $activeCustomer = User::query()->lockForUpdate()->find($user->id);
-        if (! $activeCustomer || $activeCustomer->trang_thai !== 'HOAT_DONG') {
+            $activeCustomer = User::query()->lockForUpdate()->find($user->id);
+            if (! $activeCustomer || $activeCustomer->trang_thai !== 'HOAT_DONG') {
+                return response()->json([
+                    'status' => 0,
+                    'code' => 'ACCOUNT_LOCKED',
+                    'message' => 'Tài khoản đã bị khóa.',
+                    'ly_do_khoa' => $activeCustomer?->ly_do_khoa,
+                ], 403);
+            }
+
+            $user = $activeCustomer;
+            $lichHen = LichHenXemPhong::find($request->lich_hen_id);
+            if (! $lichHen || (int) $lichHen->khach_hang_id !== (int) $user->id) {
+                return response()->json([
+                    'status' => 0,
+                    'message' => 'Bạn không có quyền báo cáo cho lịch hẹn này',
+                ], 403);
+            }
+
+            if ((int) $lichHen->tin_dang_id !== (int) $request->tin_dang_id) {
+                return response()->json([
+                    'status' => 0,
+                    'message' => 'Thông tin tin đăng không khớp với lịch hẹn đã chọn',
+                ], 400);
+            }
+
+            $isCompleted = $lichHen->trang_thai === 'DA_HOAN_THANH';
+            $isOverdue24h = $lichHen->trang_thai === 'DA_CHAP_NHAN'
+                && $lichHen->thoi_gian_hen
+                && now()->greaterThanOrEqualTo($lichHen->thoi_gian_hen->copy()->addHours(24));
+
+            if (! $isCompleted && ! $isOverdue24h) {
+                return response()->json([
+                    'status' => 0,
+                    'message' => 'Chỉ có thể báo cáo tin đăng sau khi đã đến xem phòng thành công (hoặc sau 24 giờ kể từ giờ hẹn nếu chủ trọ không phản hồi)',
+                ], 403);
+            }
+
+            $alreadyReported = BaoCaoViPham::where('lich_hen_id', $lichHen->id)->exists();
+            if ($alreadyReported) {
+                return response()->json([
+                    'status' => 0,
+                    'message' => 'Bạn đã gửi báo cáo vi phạm cho lịch hẹn này rồi',
+                ], 409);
+            }
+
+            $data = BaoCaoViPham::create([
+                'nguoi_bao_cao_id' => $user->id,
+                'tin_dang_id' => $lichHen->tin_dang_id,
+                'lich_hen_id' => $lichHen->id,
+                'ly_do' => $request->ly_do,
+                'mo_ta' => $request->mo_ta,
+                'trang_thai' => 'CHO_XU_LY',
+            ]);
+
+            $data->load(['tinDang', 'lichHen']);
+
             return response()->json([
-                'status' => 0,
-                'code' => 'ACCOUNT_LOCKED',
-                'message' => 'Tài khoản đã bị khóa.',
-                'ly_do_khoa' => $activeCustomer?->ly_do_khoa,
-            ], 403);
-        }
-
-        $user = $activeCustomer;
-        $lichHen = LichHenXemPhong::find($request->lich_hen_id);
-        if (! $lichHen || (int) $lichHen->khach_hang_id !== (int) $user->id) {
-            return response()->json([
-                'status' => 0,
-                'message' => 'Bạn không có quyền báo cáo cho lịch hẹn này',
-            ], 403);
-        }
-
-        if ((int) $lichHen->tin_dang_id !== (int) $request->tin_dang_id) {
-            return response()->json([
-                'status' => 0,
-                'message' => 'Thông tin tin đăng không khớp với lịch hẹn đã chọn',
-            ], 400);
-        }
-
-        $isCompleted = $lichHen->trang_thai === 'DA_HOAN_THANH';
-        $isOverdue24h = $lichHen->trang_thai === 'DA_CHAP_NHAN'
-            && $lichHen->thoi_gian_hen
-            && now()->greaterThanOrEqualTo($lichHen->thoi_gian_hen->copy()->addHours(24));
-
-        if (! $isCompleted && ! $isOverdue24h) {
-            return response()->json([
-                'status' => 0,
-                'message' => 'Chỉ có thể báo cáo tin đăng sau khi đã đến xem phòng thành công (hoặc sau 24 giờ kể từ giờ hẹn nếu chủ trọ không phản hồi)',
-            ], 403);
-        }
-
-        $alreadyReported = BaoCaoViPham::where('lich_hen_id', $lichHen->id)->exists();
-        if ($alreadyReported) {
-            return response()->json([
-                'status' => 0,
-                'message' => 'Bạn đã gửi báo cáo vi phạm cho lịch hẹn này rồi',
-            ], 409);
-        }
-
-        $data = BaoCaoViPham::create([
-            'nguoi_bao_cao_id' => $user->id,
-            'tin_dang_id' => $lichHen->tin_dang_id,
-            'lich_hen_id' => $lichHen->id,
-            'ly_do' => $request->ly_do,
-            'mo_ta' => $request->mo_ta,
-            'trang_thai' => 'CHO_XU_LY',
-        ]);
-
-        $data->load(['tinDang', 'lichHen']);
-
-        return response()->json([
-            'status' => 1,
-            'data' => $data,
-            'message' => 'Báo cáo vi phạm đã được gửi lên hệ thống',
-        ], 200);
+                'status' => 1,
+                'data' => $data,
+                'message' => 'Báo cáo vi phạm đã được gửi lên hệ thống',
+            ], 200);
         });
     }
 
@@ -176,7 +176,7 @@ class BaoCaoViPhamController
                         'user_id' => $appt->khach_hang_id,
                         'tieu_de' => 'Lịch hẹn xem phòng đã bị hủy',
                         'noi_dung' => "Tin đăng [{$report->tinDang->id}] {$report->tinDang->tieu_de} đã bị quản trị viên ẩn hiển thị do vi phạm quy định. Lịch hẹn #{$appt->id} của bạn đã được tự động hủy.",
-                        'loai' => 'LICH_HEN',
+                        'loai_thong_bao' => 'LICH_HEN',
                         'da_doc' => 0,
                     ]);
                 }

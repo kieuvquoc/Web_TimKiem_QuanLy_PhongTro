@@ -31,7 +31,7 @@ class TinDangCreateRequest extends FormRequest
             'so_dien_thoai_lien_he' => 'nullable|string|max:20',
             'tien_ich_ids' => 'nullable|array',
             'tien_ich_ids.*' => 'integer|exists:tien_ich,id',
-            'phong_tro_id' => 'nullable|integer|exists:phong_tro,id',
+            'phong_tro_id' => 'required|integer|exists:phong_tro,id',
         ];
     }
 
@@ -68,6 +68,9 @@ class TinDangCreateRequest extends FormRequest
             'tien_ich_ids.array' => 'Danh sách tiện ích phải là mảng.',
             'tien_ich_ids.*.integer' => 'Mã tiện ích phải là số nguyên.',
             'tien_ich_ids.*.exists' => 'Tiện ích không tồn tại.',
+            'phong_tro_id.required' => 'Vui lòng thêm và chọn phòng trọ trong Quản lý phòng trọ trước khi đăng tin.',
+            'phong_tro_id.integer' => 'Mã phòng trọ phải là số nguyên.',
+            'phong_tro_id.exists' => 'Phòng trọ không tồn tại.',
         ];
     }
 

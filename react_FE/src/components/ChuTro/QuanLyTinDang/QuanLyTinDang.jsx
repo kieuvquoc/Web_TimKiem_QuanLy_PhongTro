@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import "./QuanLyTinDang.css";
 
@@ -71,6 +72,9 @@ const getStatusInfo = (status) => {
 };
 
 export default function QuanLyTinDang() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedRoomId = searchParams.get("phong_tro_id");
   const token = localStorage.getItem("token");
 
   // Dữ liệu danh mục & người dùng từ BE
@@ -89,7 +93,8 @@ export default function QuanLyTinDang() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [searchText, setSearchText] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [loadingList, setLoadingList] = useState(false);
+  const [loadingList, setLoadingList] = useState(true);
+  const [hasAvailableRooms, setHasAvailableRooms] = useState(null);
 
   // Trạng thái form: "edit" | "create"
   const [editorMode, setEditorMode] = useState("edit");
@@ -246,10 +251,47 @@ export default function QuanLyTinDang() {
     setFeedback({ type: "", text: "" });
   };
 
+  const populateFormFromRoom = async (room, house, rooms) => {
+    switchToCreateMode();
+    setLinkNhaTroId(String(house.id));
+    setLinkPhongTroId(String(room.id));
+    setRoomsForLink(rooms);
+    setDiaChiChiTiet(house.dia_chi_chi_tiet || "");
+    if (house.vi_do) setViDo(Number(house.vi_do));
+    if (house.kinh_do) setKinhDo(Number(house.kinh_do));
+
+    const tinhId = house.tinh_thanh_id ? String(house.tinh_thanh_id) : "";
+    const quanId = house.quan_huyen_id ? String(house.quan_huyen_id) : "";
+    const phuongId = house.phuong_xa_id ? String(house.phuong_xa_id) : "";
+    setSelectedTinhThanhId(tinhId);
+    setSelectedQuanHuyenId(quanId);
+    setSelectedPhuongXaId(phuongId);
+
+    if (tinhId && quanId) {
+      await Promise.all([loadQuanHuyen(tinhId), loadPhuongXa(quanId)]);
+    } else if (tinhId) {
+      setListPhuongXa([]);
+      await loadQuanHuyen(tinhId);
+    }
+
+    setTieuDe(`Cho thuê phòng ${room.ten_phong} tại ${house.ten_nha_tro}`);
+    if (room.gia_thue) setGiaThueMin(String(Number(room.gia_thue)));
+    if (room.dien_tich) setDienTichMin(String(Number(room.dien_tich)));
+    if (room.tinh_trang_noi_that) {
+      setTinhTrangNoiThat(room.tinh_trang_noi_that);
+    }
+    if (room.ghi_chu) setMoTa(room.ghi_chu);
+    if (room.anh_dai_dien) setAnhDaiDien(room.anh_dai_dien);
+    if (Array.isArray(room.tien_ich_ids)) {
+      setSelectedTienIchIds(room.tien_ich_ids.map(Number));
+    }
+  };
+
   // Tải danh sách tin đăng + nhà trọ + mapping phòng từ BE
   const loadListingsAndHouses = async (preferSelectId = null, keepCreateMode = false) => {
     if (!token) return;
     setLoadingList(true);
+    setHasAvailableRooms(null);
     try {
       const headers = { Authorization: `Bearer ${token}` };
       const [listingsRes, housesRes] = await Promise.all([
@@ -285,6 +327,11 @@ export default function QuanLyTinDang() {
               .catch(() => ({ houseId: String(h.id), rooms: [] }))
           )
         );
+        setHasAvailableRooms(
+          roomResults.some(({ rooms }) =>
+            rooms.some((room) => !room.tin_dang_id)
+          )
+        );
 
         const map = {};
         roomResults.forEach(({ houseId, rooms }) => {
@@ -294,6 +341,26 @@ export default function QuanLyTinDang() {
             .map(Number);
         });
         setHouseListingMap(map);
+
+        if (requestedRoomId) {
+          const targetHouseRooms = roomResults.find(({ rooms }) =>
+            rooms.some((room) => String(room.id) === requestedRoomId)
+          );
+          const targetRoom = targetHouseRooms?.rooms.find(
+            (room) => String(room.id) === requestedRoomId
+          );
+          const targetHouse = houses.find(
+            (house) => String(house.id) === targetHouseRooms?.houseId
+          );
+          if (targetRoom && !targetRoom.tin_dang_id && targetHouse) {
+            await populateFormFromRoom(
+              targetRoom,
+              targetHouse,
+              targetHouseRooms.rooms
+            );
+            return;
+          }
+        }
       }
 
       if (keepCreateMode && editorMode === "create" && !preferSelectId) {
@@ -394,6 +461,11 @@ export default function QuanLyTinDang() {
           );
 
           if (!isMounted) return;
+          setHasAvailableRooms(
+            roomResults.some(({ rooms }) =>
+              rooms.some((room) => !room.tin_dang_id)
+            )
+          );
           const map = {};
           roomResults.forEach(({ houseId, rooms }) => {
             map[houseId] = rooms
@@ -402,6 +474,26 @@ export default function QuanLyTinDang() {
               .map(Number);
           });
           setHouseListingMap(map);
+
+          if (requestedRoomId) {
+              const targetHouseRooms = roomResults.find(({ rooms }) =>
+                rooms.some((room) => String(room.id) === requestedRoomId)
+              );
+              const targetRoom = targetHouseRooms?.rooms.find(
+                (room) => String(room.id) === requestedRoomId
+              );
+              const targetHouse = houses.find(
+                (house) => String(house.id) === targetHouseRooms?.houseId
+              );
+              if (targetRoom && !targetRoom.tin_dang_id && targetHouse) {
+                await populateFormFromRoom(
+                  targetRoom,
+                  targetHouse,
+                  targetHouseRooms.rooms
+                );
+                return;
+              }
+          }
         }
 
         if (loadedListings.length > 0) {
@@ -418,13 +510,16 @@ export default function QuanLyTinDang() {
             text: "Không thể tải danh sách tin đăng từ máy chủ.",
           });
         }
+      })
+      .finally(() => {
+        if (isMounted) setLoadingList(false);
       });
 
     return () => {
       isMounted = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [token, requestedRoomId]);
 
   // Lọc tin đăng theo nhà trọ đang chọn
   const houseScopedListings =
@@ -529,7 +624,8 @@ export default function QuanLyTinDang() {
     selectedTinhThanhId !== "" &&
     selectedQuanHuyenId !== "" &&
     selectedPhuongXaId !== "" &&
-    tinhTrangNoiThat !== "";
+    tinhTrangNoiThat !== "" &&
+    (editorMode !== "create" || linkPhongTroId !== "");
 
   // Danh sách ảnh hiển thị (ảnh bìa + ảnh phụ)
   const combinedImages = [];
@@ -775,6 +871,22 @@ export default function QuanLyTinDang() {
       setFeedback({
         type: "error",
         text: "Phiên làm việc hết hạn hoặc bạn chưa đăng nhập.",
+      });
+      return;
+    }
+
+    if (editorMode === "create" && hasAvailableRooms === false) {
+      setFeedback({
+        type: "error",
+        text: "Vui lòng thêm nhà trọ và phòng chưa đăng tin trong Quản lý phòng trọ trước.",
+      });
+      return;
+    }
+
+    if (editorMode === "create" && !linkPhongTroId) {
+      setFeedback({
+        type: "error",
+        text: "Vui lòng chọn nhà trọ và phòng trọ cần đăng tin.",
       });
       return;
     }
@@ -1035,6 +1147,29 @@ export default function QuanLyTinDang() {
             </button>
           </div>
         </div>
+
+        {hasAvailableRooms === false && (
+          <div className="alert alert-warning d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mt-3">
+            <div>
+              <strong>
+                {nhaTros.length === 0
+                  ? "Bạn chưa có nhà trọ để đăng tin."
+                  : "Bạn chưa có phòng chưa đăng tin để tạo tin mới."}
+              </strong>
+              <div className="small mt-1">
+                Vui lòng bổ sung nhà trọ hoặc phòng trong mục Quản lý phòng trọ
+                trước khi đăng tin.
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary flex-shrink-0"
+              onClick={() => navigate("/chu-tro/quan-ly-phong-tro")}
+            >
+              Đi đến Quản lý phòng trọ
+            </button>
+          </div>
+        )}
 
         {/* MAIN 2-COLUMN WORKSPACE */}
         <div className="qltd-workspace">
@@ -1381,14 +1516,15 @@ export default function QuanLyTinDang() {
                 <div className="qltd-form-group">
                   <label className="qltd-label">
                     <i className="fa-solid fa-link text-primary me-1"></i>
-                    Liên kết từ Nhà trọ (tùy chọn)
+                    Chọn nhà trọ <span className="qltd-req">*</span>
                   </label>
                   <select
                     className="qltd-select"
                     value={linkNhaTroId}
                     onChange={handleLinkNhaTroChange}
+                    required
                   >
-                    <option value="">-- Chọn nhà trọ để điền nhanh --</option>
+                    <option value="">-- Chọn nhà trọ --</option>
                     {nhaTros.map((h) => (
                       <option key={h.id} value={h.id}>
                         {h.ten_nha_tro}
@@ -1398,12 +1534,15 @@ export default function QuanLyTinDang() {
                 </div>
 
                 <div className="qltd-form-group">
-                  <label className="qltd-label">Chọn Phòng trọ liên kết</label>
+                  <label className="qltd-label">
+                    Chọn phòng trọ <span className="qltd-req">*</span>
+                  </label>
                   <select
                     className="qltd-select"
                     value={linkPhongTroId}
                     onChange={handleLinkPhongTroChange}
                     disabled={!linkNhaTroId}
+                    required
                   >
                     <option value="">-- Chọn phòng trọ --</option>
                     {roomsForLink.map((p) => (
@@ -1782,7 +1921,10 @@ export default function QuanLyTinDang() {
                 <button
                   type="submit"
                   className="qltd-btn-save"
-                  disabled={saving}
+                  disabled={
+                    saving ||
+                    (editorMode === "create" && hasAvailableRooms === false)
+                  }
                 >
                   <i className="fa-solid fa-floppy-disk"></i>
                   {saving

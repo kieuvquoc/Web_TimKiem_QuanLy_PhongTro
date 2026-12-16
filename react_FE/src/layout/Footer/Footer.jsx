@@ -1,6 +1,8 @@
-import React from "react";
+import { useNavigate } from "react-router-dom";
+import navigateToListingManagement from "../../auth/landlordNavigation";
 
 export default function Footer() {
+  const navigate = useNavigate();
   const linkStyle = {
     color: "rgba(255,255,255,0.65)",
     transition: "0.25s ease",
@@ -60,9 +62,14 @@ export default function Footer() {
                 </a>
               </li>
               <li>
-                <a href="#" className="text-decoration-none footer-link" style={linkStyle}>
+                <button
+                  type="button"
+                  className="text-decoration-none footer-link border-0 bg-transparent p-0"
+                  style={linkStyle}
+                  onClick={() => navigateToListingManagement(navigate)}
+                >
                   Đăng tin cho thuê
-                </a>
+                </button>
               </li>
             </ul>
           </div>

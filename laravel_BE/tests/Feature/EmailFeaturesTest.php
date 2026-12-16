@@ -141,7 +141,7 @@ class EmailFeaturesTest extends TestCase
         $response = $this->actingAs($tenant)->postJson('/api/lich-hen-xem-phong', [
             'tin_dang_id' => $tinDangId,
             'phong_tro_id' => $phongTroId,
-            'thoi_gian_hen' => '2026-08-01 10:00:00',
+            'thoi_gian_hen' => now()->addHour()->toDateTimeString(),
             'loi_nhan' => 'Hello, I want to rent this room.',
         ]);
 

@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 import Content from '../layout/Content/Content';
 import ContentAdmin from '../layout/Admin/ContentAdmin';
@@ -30,7 +30,6 @@ import DuyetTinDang from '../components/Admin/DuyetTinDang/DuyetTinDang';
 import HoTroKhachHang from '../components/Admin/HoTroKhachHang/HoTroKhachHang';
 import ThongKe from '../components/Admin/ThongKe/ThongKe';
 
-import DangTinPhongTro from '../components/ChuTro/DangTinPhongTro/DangTinPhongTro';
 import QuanLyThongTinChuTro from '../components/ChuTro/QuanLyThongTinChuTro/QuanLyThongTinChuTro';
 import QuanLyLichHen from '../components/ChuTro/QuanLyLichHen/QuanLyLichHen';
 import QuanLyPhongTro from '../components/ChuTro/QuanLyPhongTro/QuanLyPhongTro';
@@ -38,6 +37,19 @@ import QuanLyTinDang from '../components/ChuTro/QuanLyTinDang/QuanLyTinDang';
 import XemThongBaoPhanHoiKH from '../components/ChuTro/XemThongBao&PhanHoiKH/XemThongBao&PhanHoiKH';
 
 // import trangchutest from '../components/trangchutest';
+function RedirectToListingManagement() {
+    const location = useLocation();
+    return (
+        <Navigate
+            to={{
+                pathname: '/chu-tro/quan-ly-tin-dang',
+                search: location.search,
+            }}
+            replace
+        />
+    );
+}
+
 function AppRouter() {
     return (
         <Routes>
@@ -69,7 +81,7 @@ function AppRouter() {
             {/* Landlord (Chủ Trọ) routes protected with role CHU_TRO */}
             <Route element={<ProtectedRoute allowedRoles={['CHU_TRO']} />}>
                 <Route path="/chu-tro" element={<ContentChuTro />}>
-                    <Route path="dang-tin-phong-tro" element={<DangTinPhongTro/>} />
+                    <Route path="dang-tin-phong-tro" element={<RedirectToListingManagement />} />
                     <Route path="quan-ly-thong-tin-chu-tro" element={<QuanLyThongTinChuTro />} />
                     <Route path="quan-ly-lich-hen" element={<QuanLyLichHen />} />
                     <Route path="quan-ly-phong-tro" element={<QuanLyPhongTro />} />

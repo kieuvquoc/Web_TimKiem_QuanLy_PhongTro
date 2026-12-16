@@ -97,7 +97,7 @@ class PhongTroController
             'ten_phong' => $request->ten_phong,
             'gia_thue' => $request->gia_thue,
             'dien_tich' => $request->dien_tich,
-            'trang_thai' => $isFull ? 'DA_THUE' : $request->trang_thai,
+            'trang_thai' => $isFull ? 'HET_PHONG' : $request->trang_thai,
             'suc_chua_toi_da' => $request->suc_chua_toi_da,
             'gioi_tinh_duoc_thue' => $request->gioi_tinh_duoc_thue,
             'tinh_trang_noi_that' => $request->tinh_trang_noi_that,
@@ -143,7 +143,7 @@ class PhongTroController
                             'noi_dung' => $isFull
                                 ? "Phòng trọ [{$tinDang->id}] {$tinDang->tieu_de} đã đủ số lượng người ở. Lịch hẹn #{$appt->id} của bạn đã được hủy."
                                 : "Phòng trọ [{$tinDang->id}] {$tinDang->tieu_de} vừa cập nhật thông tin và đang chờ quản trị viên duyệt lại.",
-                            'loai' => 'LICH_HEN',
+                            'loai_thong_bao' => 'LICH_HEN',
                             'da_doc' => 0,
                         ]);
                     }
@@ -307,7 +307,7 @@ class PhongTroController
         $user = $request->user();
         $phongTro = PhongTro::with('nhaTro')->find($id);
 
-        if (!$phongTro) {
+        if (! $phongTro) {
             return response()->json([
                 'status' => 0,
                 'message' => 'Không tìm thấy phòng trọ',

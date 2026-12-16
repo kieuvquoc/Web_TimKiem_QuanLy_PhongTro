@@ -5,14 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\TinDangChangeStatusRequest;
 use App\Http\Requests\TinDangCreateRequest;
 use App\Http\Requests\TinDangUpdateRequest;
+use App\Mail\DuyetTinMail;
 use App\Models\NguoiOPhong;
 use App\Models\PhongTro;
 use App\Models\TinDang;
-use App\Mail\DuyetTinMail;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class TinDangController
 {
@@ -21,7 +21,7 @@ class TinDangController
         $query = TinDang::where('trang_thai', 'HIEN_THI')
             ->where('bi_khoa_do_chu_tro', false)
             ->whereHas('chuTro', function ($owner) {
-                $owner->where('trang_thai', 'HOAT_DONG');
+                $owner->whereIn('trang_thai', ['HOAT_DONG', 'CHO_XAC_THUC']);
             })
             ->where(function ($q) {
                 $q->whereDoesntHave('phongTros')
@@ -29,7 +29,14 @@ class TinDangController
                         $p->where('trang_thai', 'CON_TRONG');
                     });
             })
-            ->with(['tinhThanh', 'quanHuyen', 'phuongXa', 'hinhAnhs', 'tienIchs']);
+            ->with([
+                'tinhThanh',
+                'quanHuyen',
+                'phuongXa',
+                'hinhAnhs',
+                'tienIchs',
+                'phongTros' => fn ($rooms) => $rooms->where('trang_thai', 'CON_TRONG'),
+            ]);
 
         if ($request->filled('q')) {
             $search = '%'.$request->q.'%';
@@ -134,27 +141,29 @@ class TinDangController
             ], 403);
         }
 
-        $phongTroId = $request->input('phong_tro_id');
-        $phong = null;
-        if ($phongTroId) {
-            $phong = PhongTro::find($phongTroId);
-            if ($phong && $phong->tin_dang_id && TinDang::where('id', $phong->tin_dang_id)->exists()) {
-                return response()->json([
-                    'status' => 0,
-                    'message' => 'Phòng trọ này đã được đăng tin trước đó rồi, không thể đăng thêm tin mới.',
-                ], 422);
-            }
-            if ($phong) {
-                $currentTenantsCount = NguoiOPhong::where('phong_tro_id', $phong->id)
-                    ->whereIn('trang_thai', ['DANG_O', 'BAO_TRA_PHONG'])
-                    ->count();
-                if ($currentTenantsCount >= $phong->suc_chua_toi_da) {
-                    return response()->json([
-                        'status' => 0,
-                        'message' => 'Phòng trọ đã đạt số lượng người ở tối đa, không thể đăng tin. Vui lòng tăng sức chứa phòng nếu muốn đăng tin.',
-                    ], 422);
-                }
-            }
+        $phong = PhongTro::with('nhaTro')->find($request->phong_tro_id);
+        if (! $phong || ! $phong->nhaTro || (int) $phong->nhaTro->chu_tro_id !== (int) $user->id) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Bạn chỉ có thể đăng tin cho phòng thuộc nhà trọ của mình.',
+            ], 403);
+        }
+
+        if ($phong->tin_dang_id && TinDang::where('id', $phong->tin_dang_id)->exists()) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Phòng trọ này đã được đăng tin trước đó rồi, không thể đăng thêm tin mới.',
+            ], 422);
+        }
+
+        $currentTenantsCount = NguoiOPhong::where('phong_tro_id', $phong->id)
+            ->whereIn('trang_thai', ['DANG_O', 'BAO_TRA_PHONG'])
+            ->count();
+        if ($currentTenantsCount >= $phong->suc_chua_toi_da) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Phòng trọ đã đạt số lượng người ở tối đa, không thể đăng tin. Vui lòng tăng sức chứa phòng nếu muốn đăng tin.',
+            ], 422);
         }
 
         $tinDang = TinDang::create([
@@ -182,23 +191,21 @@ class TinDangController
         }
 
         // Link phong_tro to this newly created tin_dang and sync room data
-        if ($phong) {
-            $roomData = [
-                'tin_dang_id' => $tinDang->id,
-                'gia_thue' => $request->gia_thue_min,
-                'tinh_trang_noi_that' => $request->tinh_trang_noi_that,
-            ];
-            if ($request->filled('dien_tich_min')) {
-                $roomData['dien_tich'] = $request->dien_tich_min;
-            }
-            if ($request->has('tien_ich_ids')) {
-                $roomData['tien_ich_ids'] = array_map('intval', $request->tien_ich_ids ?? []);
-            }
-            if ($request->filled('anh_dai_dien')) {
-                $roomData['anh_dai_dien'] = $request->anh_dai_dien;
-            }
-            $phong->update($roomData);
+        $roomData = [
+            'tin_dang_id' => $tinDang->id,
+            'gia_thue' => $request->gia_thue_min,
+            'tinh_trang_noi_that' => $request->tinh_trang_noi_that,
+        ];
+        if ($request->filled('dien_tich_min')) {
+            $roomData['dien_tich'] = $request->dien_tich_min;
         }
+        if ($request->has('tien_ich_ids')) {
+            $roomData['tien_ich_ids'] = array_map('intval', $request->tien_ich_ids ?? []);
+        }
+        if ($request->filled('anh_dai_dien')) {
+            $roomData['anh_dai_dien'] = $request->anh_dai_dien;
+        }
+        $phong->update($roomData);
 
         return response()->json([
             'status' => 1,
@@ -285,7 +292,7 @@ class TinDangController
         }
 
         if ($request->trang_thai === 'HIEN_THI'
-            && $tinDang->chuTro?->trang_thai !== 'HOAT_DONG') {
+            && ! in_array($tinDang->chuTro?->trang_thai, ['HOAT_DONG', 'CHO_XAC_THUC'], true)) {
             return response()->json([
                 'status' => 0,
                 'message' => 'Không thể hiển thị tin đăng khi tài khoản chủ trọ chưa hoạt động.',
@@ -323,11 +330,25 @@ class TinDangController
 
     public function show(string $id): JsonResponse
     {
-        $tinDang = TinDang::with(['tinhThanh', 'quanHuyen', 'phuongXa', 'hinhAnhs', 'tienIchs', 'phongTros', 'chuTro'])
+        $tinDang = TinDang::with([
+            'tinhThanh',
+            'quanHuyen',
+            'phuongXa',
+            'hinhAnhs',
+            'tienIchs',
+            'phongTros' => fn ($rooms) => $rooms->where('trang_thai', 'CON_TRONG'),
+            'chuTro',
+        ])
             ->where('trang_thai', 'HIEN_THI')
             ->where('bi_khoa_do_chu_tro', false)
             ->whereHas('chuTro', function ($owner) {
-                $owner->where('trang_thai', 'HOAT_DONG');
+                $owner->whereIn('trang_thai', ['HOAT_DONG', 'CHO_XAC_THUC']);
+            })
+            ->where(function ($query) {
+                $query->whereDoesntHave('phongTros')
+                    ->orWhereHas('phongTros', function ($room) {
+                        $room->where('trang_thai', 'CON_TRONG');
+                    });
             })
             ->find($id);
 

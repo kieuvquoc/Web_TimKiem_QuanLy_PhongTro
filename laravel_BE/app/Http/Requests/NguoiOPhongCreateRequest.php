@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class NguoiOPhongCreateRequest extends FormRequest
 {
@@ -15,7 +16,12 @@ class NguoiOPhongCreateRequest extends FormRequest
     {
         return [
             'phong_tro_id' => 'required|integer|exists:phong_tro,id',
-            'khach_hang_id' => 'nullable|integer|exists:user,id',
+            'khach_hang_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('user', 'id')
+                    ->where(fn ($query) => $query->where('vai_tro', 'KHACH_HANG')->where('trang_thai', '!=', 'DA_XOA')),
+            ],
             'ho_ten' => 'required|string|max:255',
             'so_dien_thoai' => 'nullable|string|max:20',
             'email' => 'nullable|email|max:150',

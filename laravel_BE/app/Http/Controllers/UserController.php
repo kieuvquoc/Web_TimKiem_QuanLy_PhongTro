@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UserChangePasswordRequest;
 use App\Http\Requests\UserUpdateProfileRequest;
-use App\Models\User;
 use App\Models\LichHenXemPhong;
 use App\Models\TinDang;
+use App\Models\User;
 use App\Services\AdminUserStatusService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -120,6 +120,7 @@ class UserController
                     : 0,
                 'lich_hen_se_huy' => LichHenXemPhong::where('chu_tro_id', $user->id)
                     ->whereIn('trang_thai', ['CHO_XAC_NHAN', 'DA_CHAP_NHAN'])
+                    ->where('thoi_gian_hen', '>=', now())
                     ->count(),
             ],
         ]);

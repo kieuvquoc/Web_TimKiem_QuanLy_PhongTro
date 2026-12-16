@@ -25,14 +25,21 @@ class NguoiOPhongController
     private function resolveCustomerId(?int $khachHangId, ?string $soDienThoai, ?string $email): ?int
     {
         if ($khachHangId) {
-            return $khachHangId;
+            $isCustomer = User::query()
+                ->whereKey($khachHangId)
+                ->where('vai_tro', 'KHACH_HANG')
+                ->where('trang_thai', '!=', 'DA_XOA')
+                ->exists();
+
+            return $isCustomer ? $khachHangId : null;
         }
 
         if (! $soDienThoai && ! $email) {
             return null;
         }
 
-        $matchedUser = User::where('trang_thai', '!=', 'DA_XOA')
+        $matchedUsers = User::where('vai_tro', 'KHACH_HANG')
+            ->where('trang_thai', '!=', 'DA_XOA')
             ->where(function ($query) use ($soDienThoai, $email) {
                 if ($soDienThoai) {
                     $query->orWhere('so_dien_thoai', $soDienThoai);
@@ -41,9 +48,10 @@ class NguoiOPhongController
                     $query->orWhereRaw('LOWER(email) = ?', [strtolower($email)]);
                 }
             })
-            ->first();
+            ->limit(2)
+            ->get(['id']);
 
-        return $matchedUser?->id;
+        return $matchedUsers->count() === 1 ? (int) $matchedUsers->first()->id : null;
     }
 
     private function syncRoomOccupancyStatus(PhongTro $phongTro): void
@@ -54,14 +62,19 @@ class NguoiOPhongController
 
         $isFull = $currentTenantsCount >= $phongTro->suc_chua_toi_da;
 
-        $phongTro->update([
-            'trang_thai' => $isFull ? 'HET_PHONG' : 'CON_TRONG',
-        ]);
+        if ($phongTro->trang_thai !== 'DANG_SUA_CHUA') {
+            $phongTro->update([
+                'trang_thai' => $isFull ? 'HET_PHONG' : 'CON_TRONG',
+            ]);
+        }
 
         if ($isFull && $phongTro->tin_dang_id) {
             TinDang::where('id', $phongTro->tin_dang_id)
                 ->where('trang_thai', 'HIEN_THI')
-                ->update(['trang_thai' => 'AN']);
+                ->update([
+                    'trang_thai' => 'AN_HIEN_THI',
+                    'cap_nhat_luc' => now(),
+                ]);
         }
     }
 
@@ -101,6 +114,13 @@ class NguoiOPhongController
                 'status' => 0,
                 'message' => 'Không có quyền thực hiện chức năng này',
             ], 403);
+        }
+
+        if ($phongTro->trang_thai === 'DANG_SUA_CHUA') {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Không thể thêm người ở khi phòng đang sửa chữa.',
+            ], 400);
         }
 
         $currentTenantsCount = NguoiOPhong::where('phong_tro_id', $request->phong_tro_id)

@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import './TrangChu.css';
 import { useNavigate } from 'react-router-dom'; // 1. Import useNavigate
 import axios from 'axios';
+import navigateToListingManagement from '../../../auth/landlordNavigation';
 
 export default function TrangChu() {
   const navigate = useNavigate(); // 2. Khởi tạo hàm điều hướng
@@ -762,7 +763,7 @@ export default function TrangChu() {
               {/* KHU VỰC 2 NÚT CỦA CHỦ TRỌ */}
               <div className="nhom-nut-hanh-dong" style={{ display: 'flex', gap: '10px', marginTop: 'auto' }}>
                 <button 
-                  onClick={() => navigate('/chu-tro/dang-tin-phong-tro')} 
+                  onClick={() => navigateToListingManagement(navigate)}
                   className="nut-hanh-dong-phu" 
                   style={{ flex: 1 }}
                 >

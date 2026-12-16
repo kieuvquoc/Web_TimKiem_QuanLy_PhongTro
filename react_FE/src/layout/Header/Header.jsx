@@ -3,6 +3,7 @@ import "./Header.css";
 import { Link, useNavigate } from 'react-router-dom';
 import MenuKhachHang from '../KhachHang/MenuKhachHang';
 import MenuChuTro from '../ChuTro/MenuChuTro';
+import navigateToListingManagement from '../../auth/landlordNavigation';
 
 export default function Header() {
     const navigate = useNavigate();
@@ -107,7 +108,7 @@ export default function Header() {
                     </ul>
                     <div className="ms-auto d-flex align-items-center gap-3">
                         <button 
-                            onClick={() => navigate('/chu-tro/dang-tin-phong-tro')}
+                            onClick={() => navigateToListingManagement(navigate)}
                             className="btn btn-primary rounded-pill px-4 py-2 fw-bold d-flex align-items-center gap-2 shadow-sm"
                             style={{ backgroundColor: '#2563eb', borderColor: '#2563eb', transition: 'all 0.3s ease' }}
                         >

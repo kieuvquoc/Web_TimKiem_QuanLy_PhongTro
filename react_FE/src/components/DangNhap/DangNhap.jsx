@@ -1,10 +1,11 @@
-import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./DangNhap.css";
 
 export default function DangNhap() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [matKhau, setMatKhau] = useState("");
   const [error, setError] = useState("");
@@ -35,8 +36,20 @@ export default function DangNhap() {
         localStorage.setItem("role", data.vai_tro); // Expected values: 'ADMIN', 'CHU_TRO', 'KHACH_HANG'
         localStorage.setItem("user", JSON.stringify(data));
 
-        // Redirect based on role
-        if (data.vai_tro === "ADMIN") {
+        const requestedPath = location.state?.redirectTo;
+        const [requestedPathname, requestedSearch = ""] =
+          requestedPath?.split("?") || [];
+        if (
+          data.vai_tro === "CHU_TRO" &&
+          [
+            "/chu-tro/quan-ly-tin-dang",
+            "/chu-tro/dang-tin-phong-tro",
+          ].includes(requestedPathname)
+        ) {
+          navigate(`/chu-tro/quan-ly-tin-dang${requestedSearch}`, {
+            replace: true,
+          });
+        } else if (data.vai_tro === "ADMIN") {
           navigate("/admin/quan-ly-thong-tin-admin");
         } else if (data.vai_tro === "CHU_TRO") {
           navigate("/chu-tro/quan-ly-thong-tin-chu-tro");

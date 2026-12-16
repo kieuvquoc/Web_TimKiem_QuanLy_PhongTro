@@ -23,8 +23,12 @@ export default function DangTinPhongTro() {
 
   // House and Room link states
   const [listNhaTro, setListNhaTro] = useState([]);
+  const [loadingNhaTro, setLoadingNhaTro] = useState(true);
+  const [nhaTroLoadError, setNhaTroLoadError] = useState('');
   const [selectedNhaTroId, setSelectedNhaTroId] = useState('');
   const [listPhongTro, setListPhongTro] = useState([]);
+  const [loadingPhongTro, setLoadingPhongTro] = useState(false);
+  const [phongTroLoadError, setPhongTroLoadError] = useState('');
   const [phongTroId, setPhongTroId] = useState(urlPhongTroId || '');
 
   // 2. Options loaded from Backend
@@ -78,11 +82,18 @@ export default function DangTinPhongTro() {
         headers: { Authorization: `Bearer ${token}` }
       })
       .then(res => {
-        if (res.data.status === 1) {
-          setListNhaTro(res.data.data);
+        if (res.data.status !== 1 || !Array.isArray(res.data.data)) {
+          throw new Error(res.data.message || 'Không thể tải danh sách nhà trọ.');
         }
+        setListNhaTro(res.data.data);
       })
-      .catch(err => console.error("Lỗi lấy danh sách nhà trọ:", err));
+      .catch(err => {
+        setNhaTroLoadError(err.response?.data?.message || err.message || "Lỗi lấy danh sách nhà trọ.");
+      })
+      .finally(() => setLoadingNhaTro(false));
+    } else {
+      setNhaTroLoadError('Vui lòng đăng nhập bằng tài khoản chủ trọ để đăng tin.');
+      setLoadingNhaTro(false);
     }
   }, []);
 
@@ -113,6 +124,31 @@ export default function DangTinPhongTro() {
       })
       .catch(err => console.error("Lỗi lấy danh mục địa lý khi prefill:", err));
     }
+  };
+
+  const loadRoomsForHouse = (houseId) => {
+    const token = localStorage.getItem('token');
+    if (!token || !houseId) {
+      setLoadingPhongTro(false);
+      return;
+    }
+
+    setLoadingPhongTro(true);
+    setPhongTroLoadError('');
+    axios.get('http://127.0.0.1:8000/api/phong-tro', {
+      params: { nha_tro_id: houseId },
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    .then(res => {
+      if (res.data.status !== 1 || !Array.isArray(res.data.data)) {
+        throw new Error(res.data.message || 'Không thể tải danh sách phòng trọ.');
+      }
+      setListPhongTro(res.data.data);
+    })
+    .catch(err => {
+      setPhongTroLoadError(err.response?.data?.message || err.message || "Lỗi lấy danh sách phòng trọ.");
+    })
+    .finally(() => setLoadingPhongTro(false));
   };
 
   const fetchRoomAndPrefill = (roomId) => {
@@ -148,16 +184,7 @@ export default function DangTinPhongTro() {
           setSelectedNhaTroId(house.id);
           setTieuDe(`Cho thuê phòng ${room.ten_phong} tại ${house.ten_nha_tro}`);
 
-          axios.get('http://127.0.0.1:8000/api/phong-tro', {
-            params: { nha_tro_id: house.id },
-            headers: { Authorization: `Bearer ${token}` }
-          })
-          .then(roomsRes => {
-            if (roomsRes.data.status === 1) {
-              setListPhongTro(roomsRes.data.data);
-            }
-          })
-          .catch(err => console.error(err));
+          loadRoomsForHouse(house.id);
 
           prefillLocationFromHouse(house);
         }
@@ -221,6 +248,7 @@ export default function DangTinPhongTro() {
     setSelectedNhaTroId(val);
     setPhongTroId('');
     setListPhongTro([]);
+    setPhongTroLoadError('');
     setTieuDe('');
     setGiaThueMin('');
     setDienTichMin('');
@@ -232,18 +260,9 @@ export default function DangTinPhongTro() {
       if (selectedHouse) {
         prefillLocationFromHouse(selectedHouse);
       }
-      const token = localStorage.getItem('token');
-      axios.get('http://127.0.0.1:8000/api/phong-tro', {
-        params: { nha_tro_id: val },
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      .then(res => {
-        if (res.data.status === 1) {
-          setListPhongTro(res.data.data);
-        }
-      })
-      .catch(err => console.error("Lỗi lấy danh sách phòng trọ:", err));
+      loadRoomsForHouse(val);
     } else {
+      setLoadingPhongTro(false);
       setDiaChiChiTiet('');
       setSelectedTinhThanhId('');
       setSelectedQuanHuyenId('');
@@ -290,6 +309,11 @@ export default function DangTinPhongTro() {
     e.preventDefault();
     setMessage('');
     setError('');
+
+    if (listNhaTro.length === 0) {
+      setError('Vui lòng thêm nhà trọ và phòng trọ trong Quản lý phòng trọ trước khi đăng tin.');
+      return;
+    }
 
     if (!selectedNhaTroId || !phongTroId) {
       setError('Vui lòng chọn Nhà trọ và Phòng trọ trước khi đăng tin.');
@@ -344,6 +368,9 @@ export default function DangTinPhongTro() {
     });
   };
 
+  const canShowListingForm = !loadingNhaTro && !nhaTroLoadError && listNhaTro.length > 0;
+  const hasUnlistedRoom = listPhongTro.some(room => !room.tin_dang_id);
+
   return (
     <div className="container mt-5 mb-5">
       <div className="card shadow">
@@ -357,6 +384,30 @@ export default function DangTinPhongTro() {
           {message && <div className="alert alert-success">{message}</div>}
           {error && <div className="alert alert-danger">{error}</div>}
 
+          {loadingNhaTro && (
+            <div className="alert alert-info">Đang kiểm tra danh sách nhà trọ của bạn...</div>
+          )}
+
+          {nhaTroLoadError && (
+            <div className="alert alert-danger">{nhaTroLoadError}</div>
+          )}
+
+          {!loadingNhaTro && !nhaTroLoadError && listNhaTro.length === 0 && (
+            <div className="alert alert-warning">
+              <p className="mb-2">
+                Bạn chưa có nhà trọ để đăng tin. Hãy thêm nhà trọ và ít nhất một phòng trong Quản lý phòng trọ trước.
+              </p>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => navigate('/chu-tro/quan-ly-phong-tro')}
+              >
+                Đi đến Quản lý phòng trọ
+              </button>
+            </div>
+          )}
+
+          {canShowListingForm && (
           <form onSubmit={handleSubmit}>
             <div className="row">
               {/* CỘT TRÁI: THÔNG TIN CHI TIẾT PHÒNG */}
@@ -511,6 +562,29 @@ export default function DangTinPhongTro() {
                       ))}
                     </select>
                   </div>
+
+                  {loadingPhongTro && (
+                    <div className="alert alert-info mt-2 mb-0 py-2">Đang tải phòng trọ...</div>
+                  )}
+
+                  {phongTroLoadError && (
+                    <div className="alert alert-danger mt-2 mb-0 py-2">{phongTroLoadError}</div>
+                  )}
+
+                  {selectedNhaTroId && !loadingPhongTro && !phongTroLoadError && !hasUnlistedRoom && (
+                    <div className="alert alert-warning mt-3 mb-0">
+                      <p className="small mb-2">
+                        Nhà trọ này chưa có phòng trống để đăng tin. Hãy thêm phòng mới hoặc chọn nhà trọ khác.
+                      </p>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        onClick={() => navigate('/chu-tro/quan-ly-phong-tro')}
+                      >
+                        Quản lý nhà trọ và phòng
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* 6. Thành phố */}
@@ -639,6 +713,7 @@ export default function DangTinPhongTro() {
               </div>
             </div>
           </form>
+          )}
         </div>
       </div>
     </div>

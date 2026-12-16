@@ -86,7 +86,7 @@ export default function QuanLyTaiKhoanNguoiDung() {
 
       const impact = impactResponse.data?.data || {};
       const impactMessage = user.vai_tro === "CHU_TRO"
-        ? `Tin đang hiển thị sẽ chuyển về chờ duyệt: ${impact.tin_dang_se_an || 0}. Lịch hẹn đang chờ/đã nhận sẽ bị hủy: ${impact.lich_hen_se_huy || 0}.`
+        ? `Tin đang hiển thị sẽ chuyển về chờ duyệt: ${impact.tin_dang_se_an || 0}. Lịch hẹn sắp diễn ra đang chờ/đã nhận sẽ bị hủy: ${impact.lich_hen_se_huy || 0}.`
         : "Lịch sử lịch hẹn, người ở, đánh giá và báo cáo sẽ được giữ nguyên.";
       if (!window.confirm(`Khóa tài khoản ${user.ho_ten}?\n\n${impactMessage}`)) return;
     }

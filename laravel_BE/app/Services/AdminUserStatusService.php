@@ -39,6 +39,21 @@ class AdminUserStatusService
             ])->validate();
 
             $previousStatus = $target->trang_thai;
+            $isUnlocking = $previousStatus === 'BI_KHOA'
+                && in_array($newStatus, ['HOAT_DONG', 'CHO_XAC_THUC'], true);
+
+            if ($isUnlocking) {
+                $statusBeforeLock = UserStatusHistory::query()
+                    ->where('user_id', $target->id)
+                    ->where('trang_thai_moi', 'BI_KHOA')
+                    ->where('trang_thai_cu', '!=', 'BI_KHOA')
+                    ->orderByDesc('id')
+                    ->value('trang_thai_cu');
+
+                if (in_array($statusBeforeLock, ['HOAT_DONG', 'CHO_XAC_THUC'], true)) {
+                    $newStatus = $statusBeforeLock;
+                }
+            }
 
             if ($previousStatus === 'DA_XOA') {
                 throw new AuthorizationException('Tài khoản DA_XOA không thể được mở khóa hoặc khôi phục qua API trạng thái.');
@@ -57,9 +72,7 @@ class AdminUserStatusService
                 $this->cancelOpenAppointments($target);
             }
 
-            if ($target->vai_tro === 'CHU_TRO'
-                && $newStatus === 'HOAT_DONG'
-                && $previousStatus !== 'HOAT_DONG') {
+            if ($target->vai_tro === 'CHU_TRO' && $isUnlocking) {
                 TinDang::query()
                     ->where('chu_tro_id', $target->id)
                     ->where('bi_khoa_do_chu_tro', true)
@@ -106,19 +119,20 @@ class AdminUserStatusService
         $appointments = LichHenXemPhong::query()
             ->where('chu_tro_id', $landlord->id)
             ->whereIn('trang_thai', ['CHO_XAC_NHAN', 'DA_CHAP_NHAN'])
+            ->where('thoi_gian_hen', '>=', now())
             ->lockForUpdate()
             ->get();
 
         foreach ($appointments as $appointment) {
             $appointment->update([
                 'trang_thai' => 'DA_HUY',
-                'ly_do_tu_choi' => 'Lịch hẹn được hệ thống hủy vì tài khoản chủ trọ đã bị khóa.',
+                'ly_do_tu_choi' => 'Lịch hẹn được hệ thống hủy vì tài khoản chủ trọ không còn hoạt động.',
             ]);
 
             ThongBao::create([
                 'user_id' => $appointment->khach_hang_id,
                 'tieu_de' => 'Lịch hẹn đã được hủy',
-                'noi_dung' => "Lịch hẹn #{$appointment->id} đã được hủy do tài khoản chủ trọ tạm ngưng hoạt động.",
+                'noi_dung' => "Lịch hẹn #{$appointment->id} đã được hủy do tài khoản chủ trọ không còn hoạt động.",
                 'loai_thong_bao' => 'LICH_HEN',
                 'da_doc' => false,
             ]);

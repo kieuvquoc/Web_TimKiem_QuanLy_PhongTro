@@ -13,10 +13,17 @@ export default function DatLichHenXemPhong() {
   const location = useLocation();
   const navigate = useNavigate();
   const roomDetails = location.state?.roomDetails;
+  const linkedRooms = Array.isArray(roomDetails?.phong_tros) ? roomDetails.phong_tros : [];
 
   const userStr = localStorage.getItem("user");
   const currentUser = userStr ? JSON.parse(userStr) : null;
   const token = localStorage.getItem("token");
+  const [selectedRoomId, setSelectedRoomId] = useState(() => {
+    const roomId = roomDetails?.phong_tro_id || (linkedRooms.length === 1 ? linkedRooms[0].id : "");
+    return roomId ? String(roomId) : "";
+  });
+  const bookingRoomId = roomDetails?.phong_tro_id || selectedRoomId ||
+    (linkedRooms.length === 1 ? linkedRooms[0].id : null);
 
   // Prefill details from localStorage and state
   const [hoTen] = useState(currentUser?.ho_ten || "");
@@ -77,6 +84,11 @@ export default function DatLichHenXemPhong() {
       return;
     }
 
+    if (linkedRooms.length > 1 && !bookingRoomId) {
+      setError("Vui lòng chọn chính xác phòng muốn xem.");
+      return;
+    }
+
     if (!ngayHen || !gioHen) {
       setError("Vui lòng chọn ngày và giờ hẹn xem phòng.");
       return;
@@ -105,7 +117,7 @@ export default function DatLichHenXemPhong() {
 
     const payload = {
       tin_dang_id: roomDetails.id,
-      phong_tro_id: roomDetails.phong_tros?.[0]?.id || roomDetails.phong_tro_id || null,
+      phong_tro_id: bookingRoomId || null,
       thoi_gian_hen: thoiGianHen,
       loi_nhan: `Số người đi: ${soNguoi}. Hình thức liên hệ: ${hinhThucLienHe}. Lời nhắn: ${loiNhan}`,
       ...(activeStays.length > 0 ? {
@@ -157,6 +169,27 @@ export default function DatLichHenXemPhong() {
         <form onSubmit={handleBookingSubmit} className="appointment-body">
           {error && <div className="alert alert-danger py-2">{error}</div>}
           {success && <div className="alert alert-success py-2">{success}</div>}
+
+          {linkedRooms.length > 1 && !roomDetails?.phong_tro_id && (
+            <div className="mb-4">
+              <label className="form-label fw-medium">
+                Chọn phòng muốn xem <span className="text-danger">*</span>
+              </label>
+              <select
+                className="form-select"
+                value={selectedRoomId}
+                onChange={(event) => setSelectedRoomId(event.target.value)}
+                required
+              >
+                <option value="">-- Chọn phòng --</option>
+                {linkedRooms.map((room) => (
+                  <option key={room.id} value={room.id}>
+                    {room.ten_phong || `Phòng #${room.id}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {activeStays.length > 0 && (
             <div className="alert alert-warning mb-4">
